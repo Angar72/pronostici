@@ -144,7 +144,7 @@
   <h1>✏️ Allenamento di Alice</h1>
   <div class="sub">Allenati con le parole e con i numeri</div>
   <div class="card" id="app"></div>
-  <div class="ver">versione 28 novembre · francese e geografia, 15 domande</div>
+  <div class="ver">versione 29 novembre · link per i 30 minuti</div>
 </div>
 
 <script>
@@ -245,6 +245,7 @@ function creaReport(punti, totale, errs, superato){
     });
   } else t += `\n\n🌟 Nessun errore!`;
   t += `\n\n📚 In tutto: ${s.tot} esercizi, ${s.ok} risposte giuste`;
+  if(superato) t += `\n\n👉 Papà, dai 30 minuti ad Alice: https://g.co/YourFamily`;
   return t;
 }
 function linkPapa(p){
