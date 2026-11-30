@@ -1,5 +1,5 @@
 {
- "_giulia": 29,
+ "_giulia": 30,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -47,5 +47,6 @@
  "2026-11-29|Schedina 1": "vinta",
  "2026-11-29|Schedina 2": "persa",
  "2026-11-29|Schedina 3": "persa",
- "2026-11-30|Schedina 1": "vinta"
+ "2026-11-30|Schedina 1": "vinta",
+ "2026-11-30|Sistema": "vinto"
 }
