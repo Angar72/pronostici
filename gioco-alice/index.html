@@ -112,7 +112,7 @@
   .festa{position:relative;margin:-6px -6px 10px}
   .fvideo{width:100%;aspect-ratio:16/9;border-radius:18px;display:block;background:#faf4ec;object-fit:cover}
   .fplay{display:none;margin:8px auto 0;font:inherit;font-weight:800;border:none;border-radius:99px;padding:8px 18px;background:#f5f0ff;color:var(--pri);cursor:pointer}
-  .m-fr{background:#3b6fd8} .m-geo{background:#d4547a}
+  .m-fr{background:#3b6fd8} .m-geo{background:#d4547a} .m-dir{background:#7a5230}
   .choices.cq{flex-direction:column;align-items:stretch;max-width:360px;margin:0 auto}
   .choices.cq .ch{font-size:1.2rem;padding:12px 16px;min-width:0}
   .big{font-size:3.5rem;text-align:center;margin:6px 0}
@@ -144,7 +144,7 @@
   <h1>✏️ Allenamento di Alice</h1>
   <div class="sub">Allenati con le parole e con i numeri</div>
   <div class="card" id="app"></div>
-  <div class="ver">versione 29 novembre · link per i 30 minuti</div>
+  <div class="ver">versione 1 dicembre · diritto</div>
 </div>
 
 <script>
@@ -186,6 +186,7 @@ const GUIDE = {
 GUIDE.pA = Object.assign({}, GUIDE.e, {domande:['Leggi bene: si aggiunge o si toglie?','Qui si mette insieme… che operazione è?','Fai il calcolo con calma!','Prova a contare sulle dita se serve 😉']});
 GUIDE.pG = Object.assign({}, GUIDE.a, {domande:['Attenta: qualcosa si toglie?','Si toglie o si aggiunge? Pensaci bene!','Fai la sottrazione con calma 🤔','Rileggi il problema, ce la fai!']});
 GUIDE.fr = Object.assign({}, GUIDE.a, {domande:['Parlons français! 🇫🇷 Pensaci bene…','Allez Alice! Quale sarà?','Il francese assomiglia all\'italiano, guarda bene!','Facile facile… o no? 😉']});
+GUIDE.dir = Object.assign({}, GUIDE.a, {domande:['Ragioniamo da giuriste! ⚖️','Pensa alla Costituzione… 📜','Leggi bene tutte e tre le risposte!','Questa la studiamo insieme, dai! 📚']});
 GUIDE.geo = Object.assign({}, GUIDE.e, {domande:['Viaggiamo insieme! 🌍 Dove siamo?','Prendi la cartina… quale città è?','Hai mai sentito questa città?','Che bel viaggio! Pensaci bene 🗺️']});
 const BRAVO = ['Bravissima! 🎉','Esatto! 👏','Perfetto! 🌟','Giusto! 💪','Sei fortissima! ✨'];
 let suonoOn = (function(){try{return localStorage.getItem('suono')!=='off'}catch(e){return true}})();
@@ -224,7 +225,7 @@ function boxOggi(){
   return ok ? `<div class="oggi ok">✅ Allenamento di oggi completato!<small>Codice di oggi: <b>${codiceDel(oggiStr())}</b>${s>1?` · 🔥 ${s} giorni di fila`:''}</small><a class="wa" href="${linkPapa()}" target="_blank" rel="noopener">📲 Manda il codice a papà</a></div>`
             : `<div class="oggi todo">📅 Allenamento di oggi: <b>da fare</b><small>Fai almeno ${SOGLIA} su ${PER_GIRO} per ricevere il codice di sblocco${s>0?` · 🔥 serie di ${s} giorni, non perderla!`:''}</small></div>`;
 }
-const NOMI_MODO = {e:'e / è', a:'a / ha', mix:'Tutto mescolato', p:'Problemi + e −', fr:'Francese', geo:'Geografia'};
+const NOMI_MODO = {e:'e / è', a:'a / ha', mix:'Tutto mescolato', p:'Problemi + e −', fr:'Francese', geo:'Geografia', dir:'Diritto'};
 function pulisci(s){ return String(s).replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim(); }
 function creaReport(punti, totale, errs, superato){
   const s = stats();
@@ -339,10 +340,11 @@ async function home(intro){
         <div class="modes" id="modes">
           <button class="mode m-e" onclick="inizia('e')">e oppure è ?<small>Congiunzione o verbo essere</small></button>
           <button class="mode m-a" onclick="inizia('a')">a oppure ha ?<small>Preposizione o verbo avere</small></button>
-          <button class="mode m-mix" onclick="inizia('mix')">Tutto mescolato 🎲<small>Un po' di tutto: frasi, problemi, francese, geografia</small></button>
+          <button class="mode m-mix" onclick="inizia('mix')">Tutto mescolato 🎲<small>Un po' di tutto: frasi, problemi, francese, geografia, diritto</small></button>
           <button class="mode m-p" onclick="inizia('p')">Problemi ➕➖<small>Addizioni e sottrazioni</small></button>
           <button class="mode m-fr" onclick="inizia('fr')">Francese 🇫🇷<small>Parole e frasi del 1° livello</small></button>
           <button class="mode m-geo" onclick="inizia('geo')">Geografia 🌍<small>Capoluoghi italiani e città europee</small></button>
+          <button class="mode m-dir" onclick="inizia('dir')">Diritto ⚖️<small>Costituzione, Stato, norme e persone</small></button>
         </div>
       </div>
       <div class="side right" id="sideG"><img id="imgG" src="${IMG.g1}" alt="Giulia" style="--gc:var(--a)"><span>Giulia</span></div>
@@ -497,6 +499,46 @@ function domandeGeografia(){
   CITTA_NAZIONE.forEach(([c,n,a,b])=>out.push(()=>quizItem(`In quale nazione si trova ${c}? 🌍`, n, a, b, `${c} si trova in <b>${n}</b>.`, 'geo')));
   return out;
 }
+
+const DIRITTO = [ // [domanda, giusta, sbagliata1, sbagliata2, spiegazione]
+  ['Chi è il capo dello Stato in Italia?','Il Presidente della Repubblica','Il Presidente del Consiglio','Il Presidente del Senato','Il capo dello Stato è il <b>Presidente della Repubblica</b>. Il Presidente del Consiglio guida il Governo.'],
+  ['Quando è entrata in vigore la Costituzione italiana?','Il 1° gennaio 1948','Il 2 giugno 1946','Il 25 aprile 1945','La Costituzione è stata approvata il 22 dicembre 1947 ed è entrata in vigore il <b>1° gennaio 1948</b>.'],
+  ['Quanti articoli ha la Costituzione italiana?','139','100','250','La Costituzione ha <b>139 articoli</b>, più le disposizioni transitorie e finali.'],
+  ['Cosa scelsero gli italiani con il referendum del 2 giugno 1946?','La Repubblica','La monarchia','L\'ingresso nell\'Unione europea','Il 2 giugno 1946 gli italiani scelsero la <b>Repubblica</b> al posto della monarchia. Per questo il 2 giugno è la Festa della Repubblica.'],
+  ['Completa l\'articolo 1: «L\'Italia è una Repubblica democratica, fondata sul…»','lavoro','commercio','turismo','Art. 1: «L\'Italia è una Repubblica democratica, fondata sul <b>lavoro</b>».'],
+  ['Secondo l\'articolo 1 della Costituzione, a chi appartiene la sovranità?','Al popolo','Al Presidente della Repubblica','Al Governo','«La sovranità appartiene al <b>popolo</b>», che la esercita nelle forme e nei limiti della Costituzione.'],
+  ['Quale principio afferma l\'articolo 3 della Costituzione?','L\'uguaglianza di tutti i cittadini','La libertà di stampa','La tutela del paesaggio','L\'art. 3 afferma il principio di <b>uguaglianza</b>: tutti i cittadini hanno pari dignità sociale e sono uguali davanti alla legge.'],
+  ['Secondo la Costituzione, la scuola è…','aperta a tutti','solo per chi può pagare','solo per chi abita in città','Art. 34: «La scuola è <b>aperta a tutti</b>».'],
+  ['A chi spetta il potere legislativo (fare le leggi)?','Al Parlamento','Al Governo','Alla Magistratura','Il potere legislativo spetta al <b>Parlamento</b>. Il Governo ha il potere esecutivo, la Magistratura quello giudiziario.'],
+  ['A chi spetta il potere esecutivo?','Al Governo','Al Parlamento','Alla Magistratura','Il potere esecutivo, cioè far funzionare lo Stato e applicare le leggi, spetta al <b>Governo</b>.'],
+  ['A chi spetta il potere giudiziario?','Alla Magistratura','Al Governo','Al Presidente della Repubblica','Il potere giudiziario, cioè giudicare chi non rispetta le leggi, spetta alla <b>Magistratura</b> (i giudici).'],
+  ['Da quali Camere è formato il Parlamento italiano?','Camera dei deputati e Senato della Repubblica','Senato e Governo','Camera dei deputati e Corte costituzionale','Il Parlamento è formato dalla <b>Camera dei deputati</b> e dal <b>Senato della Repubblica</b>.'],
+  ['Quanti sono i deputati alla Camera, dopo la riforma del 2020?','400','630','315','Con la riforma del 2020 i deputati sono passati da 630 a <b>400</b>.'],
+  ['Quanti sono i senatori eletti, dopo la riforma del 2020?','200','315','100','Con la riforma del 2020 i senatori eletti sono passati da 315 a <b>200</b>.'],
+  ['Quanto dura il mandato del Presidente della Repubblica?','7 anni','5 anni','4 anni','Il Presidente della Repubblica resta in carica <b>7 anni</b>.'],
+  ['Quanto dura normalmente una legislatura (la vita del Parlamento)?','5 anni','7 anni','3 anni','Le Camere sono elette per <b>5 anni</b>.'],
+  ['Chi elegge il Presidente della Repubblica?','Il Parlamento in seduta comune, con i delegati delle Regioni','I cittadini con il voto','Il Governo','Il Presidente della Repubblica è eletto dal <b>Parlamento in seduta comune</b>, insieme ai delegati delle Regioni.'],
+  ['Quanti anni bisogna avere per essere eletti Presidente della Repubblica?','Almeno 50','Almeno 18','Almeno 35','Può essere eletto Presidente ogni cittadino che abbia compiuto <b>50 anni</b>.'],
+  ['Chi nomina il Presidente del Consiglio dei ministri?','Il Presidente della Repubblica','I cittadini con il voto','Il Senato','Il Presidente del Consiglio è nominato dal <b>Presidente della Repubblica</b>; poi il Governo deve ottenere la fiducia delle Camere.'],
+  ['Da chi deve ottenere la fiducia il Governo?','Da entrambe le Camere','Solo dal Senato','Dal Presidente della Repubblica','Il Governo deve avere la fiducia di <b>entrambe le Camere</b> (Camera e Senato).'],
+  ['Chi controlla che le leggi rispettino la Costituzione?','La Corte costituzionale','La Corte dei conti','Il Consiglio dei ministri','È la <b>Corte costituzionale</b> a decidere se una legge è contraria alla Costituzione.'],
+  ['Entro quanti giorni un decreto-legge deve essere convertito in legge dal Parlamento?','60 giorni','30 giorni','90 giorni','Il decreto-legge, fatto dal Governo in casi urgenti, perde efficacia se non è convertito in legge entro <b>60 giorni</b>.'],
+  ['Qual è la fonte del diritto più importante in Italia?','La Costituzione','La legge ordinaria','Il regolamento comunale','La <b>Costituzione</b> è al vertice delle fonti: nessuna legge può andare contro di essa.'],
+  ['Un regolamento può andare contro una legge?','No, perché ha un grado inferiore','Sì, sempre','Sì, se lo decide il sindaco','Le fonti hanno una gerarchia: il regolamento è <b>di grado inferiore</b> alla legge e non può contraddirla.'],
+  ['Quale di queste è una caratteristica della norma giuridica?','È obbligatoria per tutti','Vale solo per chi la accetta','Si può ignorare senza conseguenze','La norma giuridica è <b>obbligatoria</b>, generale e astratta: vale per tutti.'],
+  ['Cosa succede a chi non rispetta una norma giuridica?','Riceve una sanzione','Non succede niente','Riceve solo un rimprovero morale','Chi viola una norma giuridica riceve una <b>sanzione</b> (per esempio una multa). È questo che la distingue dalle regole morali.'],
+  ['Come si chiama l\'insieme delle norme giuridiche?','Diritto oggettivo','Diritto soggettivo','Dovere civico','L\'insieme delle norme è il <b>diritto oggettivo</b>. Il diritto soggettivo è il potere che una norma riconosce a una persona.'],
+  ['Quali sono gli elementi costitutivi dello Stato?','Popolo, territorio e sovranità','Parlamento, Governo e Magistratura','Regioni, Province e Comuni','Lo Stato è formato da <b>popolo, territorio e sovranità</b>.'],
+  ['Quando si acquista la capacità giuridica?','Alla nascita','A 18 anni','A 14 anni','La capacità giuridica (essere titolari di diritti e doveri) si acquista <b>alla nascita</b>.'],
+  ['Quando si acquista la capacità di agire?','A 18 anni, con la maggiore età','Alla nascita','A 16 anni','La capacità di agire (compiere da soli atti giuridici, come firmare un contratto) si acquista con la <b>maggiore età, a 18 anni</b>.'],
+  ['Un minorenne può comprare da solo una casa?','No, servono i genitori','Sì, sempre','Sì, se ha almeno 14 anni','Il minorenne non ha la capacità di agire: per gli atti importanti lo rappresentano <b>i genitori</b>.'],
+  ['Una società o un\'associazione riconosciuta è una…','persona giuridica','persona fisica','cosa','Gli enti come società e associazioni riconosciute sono <b>persone giuridiche</b>. Le persone fisiche sono gli esseri umani.'],
+  ['Cos\'è un contratto?','Un accordo tra due o più parti','Una legge del Parlamento','Una sentenza del giudice','Il contratto è un <b>accordo tra due o più parti</b> per creare, modificare o sciogliere un rapporto giuridico patrimoniale.'],
+  ['A quale età si può votare per la Camera e per il Senato?','A 18 anni','A 25 anni','A 21 anni','Dal 2021 si vota a <b>18 anni</b> sia per la Camera sia per il Senato.'],
+  ['Di quale anno è il Codice civile italiano in vigore?','1942','1865','1990','Il Codice civile in vigore è del <b>1942</b>.'],
+  ['Quanti Stati fanno parte dell\'Unione europea?','27','15','30','L\'Unione europea conta <b>27</b> Stati membri (dopo l\'uscita del Regno Unito nel 2020).'],
+];
+function domandeDiritto(){ return DIRITTO.map(([d,g,a,b,s])=>()=>quizItem(d+' ⚖️', g, a, b, s, 'dir')); }
 function prendi(gen, n){ return mescola(gen()).slice(0,n).map(f=>f()); }
 
 function isQ(t){ return t==='p'||t==='q'; }
@@ -506,11 +548,12 @@ function inizia(m){
   if(m==='p'){ giro=[]; for(let i=0;i<PER_GIRO;i++) giro.push(creaProblema()); idx=0; punti=0; errori=[]; domanda(); return; }
   if(m==='fr'){ giro=prendi(domandeFrancese,PER_GIRO); idx=0; punti=0; errori=[]; domanda(); return; }
   if(m==='geo'){ giro=prendi(domandeGeografia,PER_GIRO); idx=0; punti=0; errori=[]; domanda(); return; }
+  if(m==='dir'){ giro=prendi(domandeDiritto,PER_GIRO); idx=0; punti=0; errori=[]; domanda(); return; }
   if(m==='mix'){
-    const e3 = mescola(DATI.e).slice(0,3).map(x=>[...x,'e']);
-    const a3 = mescola(DATI.a).slice(0,3).map(x=>[...x,'a']);
+    const e3 = mescola(DATI.e).slice(0,2).map(x=>[...x,'e']);
+    const a3 = mescola(DATI.a).slice(0,2).map(x=>[...x,'a']);
     const p3 = [creaProblema(),creaProblema(),creaProblema()];
-    giro = mescola([...e3,...a3,...p3,...prendi(domandeFrancese,3),...prendi(domandeGeografia,3)]); idx=0; punti=0; errori=[]; domanda(); return;
+    giro = mescola([...e3,...a3,...p3,...prendi(domandeFrancese,2),...prendi(domandeGeografia,3),...prendi(domandeDiritto,3)]); idx=0; punti=0; errori=[]; domanda(); return;
   }
   let pool = m==='e' ? DATI.e.map(x=>[...x,'e']) : m==='a' ? DATI.a.map(x=>[...x,'a']) : [...DATI.e.map(x=>[...x,'e']),...DATI.a.map(x=>[...x,'a'])];
   giro = mescola(pool).slice(0,PER_GIRO); idx=0; punti=0; errori=[];
@@ -529,7 +572,7 @@ function domanda(){
     <div class="sentence">${parti[0]}<span class="blank" id="blank">?</span>${parti[1]}</div>
     <div class="choices${tipo==='q'?' cq':''}">${(window.SCELTE=scelte).map((s,i)=>`<button class="ch" onclick="rispondi(this, SCELTE[${i}])">${s}</button>`).join('')}</div>
     <button class="hintbtn" id="hb" onclick="document.getElementById('hint').style.display='block';this.style.display='none'">💡 Aiutino</button>
-    <div class="hint" id="hint">${tipo==='e' ? 'Prova a mettere <b>"era"</b> al posto dello spazio: ha senso?' : tipo==='a' ? 'Prova a mettere <b>"aveva"</b> al posto dello spazio: ha senso?' : tipo==='q' ? (giro[idx][5]==='fr' ? 'Pensa a parole italiane simili: spesso il francese assomiglia all\'italiano! 😉' : 'Pensa alla cartina: è la città più importante, quella del governo 🗺️') : 'Se qualcosa si <b>aggiunge</b> o si mette insieme → <b>+</b>. Se qualcosa si <b>toglie</b> o si cerca quanto <b>manca</b> → <b>−</b>.'}</div>
+    <div class="hint" id="hint">${tipo==='e' ? 'Prova a mettere <b>"era"</b> al posto dello spazio: ha senso?' : tipo==='a' ? 'Prova a mettere <b>"aveva"</b> al posto dello spazio: ha senso?' : tipo==='q' ? (giro[idx][5]==='fr' ? 'Pensa a parole italiane simili: spesso il francese assomiglia all\'italiano! 😉' : giro[idx][5]==='dir' ? 'Ripensa a cosa dice la Costituzione e a come è organizzato lo Stato: Parlamento fa le leggi, Governo le applica, giudici giudicano ⚖️' : 'Pensa alla cartina: è la città più importante, quella del governo 🗺️') : 'Se qualcosa si <b>aggiunge</b> o si mette insieme → <b>+</b>. Se qualcosa si <b>toglie</b> o si cerca quanto <b>manca</b> → <b>−</b>.'}</div>
     <div class="fb" id="fb"></div>
     <div class="auto" id="auto"><i id="autobar"></i></div>`;
   avviaTempo();
