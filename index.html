@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 26 nov · cambio schedina</div>
+        <div class="stamp">Versione 5 dic · Giulia anche per gli extra</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -2635,6 +2635,18 @@ if (typeof module !== "undefined") module.exports = Model;
       if (ft.recovery?.legs?.length) list.push({ tk: ft.recovery.legs, stake: ft.recovery.stake || 20, name: "Recupero", key: day + "|r" });
       list.forEach(x => { if (x.tk.every(r => r.res && hit(r.s.k, r.res)) && store.get("pr.cel." + x.key, "") !== "1") won.push(x); });
     }
+    // anche gli extra (Toni, 5/12): sistema vinto, multiple extra vinte, marcatori che hanno segnato
+    for (const day of [today(), addDays(today(), -1)]) {
+      const S = state.sistemi?.byDay?.[day];
+      if (S?.legs?.length) { try { const E = sistemaEval(S); if (E.state === "won" && store.get("pr.cel.sis|" + day, "") !== "1") won.push({ key: "sis|" + day, title: "Sistema extra vinto!", pay: E.pay }); } catch (e) {} }
+      for (const m of state.marcatori?.byDay?.[day] || []) {
+        const g = state.raw?.[m.id]?.sc?.[m.d + "|" + m.h + "|" + m.a] || (SCORERN[m.id + "|" + m.h + "|" + m.a] || []);
+        const k = "mc|" + day + "|" + m.player;
+        if (g.some(x => x[0] === m.side && x[1] === m.player) && store.get("pr.cel." + k, "") !== "1") won.push({ key: k, title: m.player + " ha segnato!", pay: m.odd ? 20 * m.odd : 0 });
+      }
+    }
+    try { for (const r of extraTally().rows) { const ld = r.sl.legs.map(l => l.d).sort().pop(); const k = "x|" + (r.sl.name || "") + "|" + ld;
+      if (r.win && ld >= addDays(today(), -1) && store.get("pr.cel." + k, "") !== "1") won.push({ key: k, title: "Extra vinta: " + (r.sl.name || "multipla"), pay: (+store.get("pr.xstake", "20") || 20) * r.q }); } } catch (e) {}
     // Lotto e SuperEnalotto: festeggia se la giocata proposta per l'ultima estrazione (degli ultimi 2 giorni) ha vinto
     const LD = (state.lotto?.draws || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
     if (LD.length > 3 && LD[0].date >= addDays(today(), -2)) {
@@ -2744,7 +2756,7 @@ if (typeof module !== "undefined") module.exports = Model;
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026112801;
+  const BUILD = 2026120501;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
