@@ -525,8 +525,13 @@ if (!sis.byDay[TODAY] || FORCE) {
   // per ogni partita la giocata con la quota più alta tra quelle ammesse (regole più larghe), poi le 6 più probabili
   if (FORCE) delete sis.byDay[TODAY];
   const byM = {}, taken = usedToday();
-  for (const c of candidates(true)) if (!taken.has(c.key) && c.odd >= 1.2 && (!byM[c.key] || c.odd > byM[c.key].odd)) byM[c.key] = c;
-  const legs = Object.values(byM).sort((x, y) => y.prob - x.prob).slice(0, 6);
+  // Toni, 5/12: anche il sistema passa da tutto l'algoritmo delle schedine (assenti, forma, media punti, storico
+  // grandi contro piccole, gol fatti/subiti). Le regole più larghe servono solo se le partite "piene" sono meno di 4.
+  for (const c of candidates(false)) if (!taken.has(c.key) && c.odd >= 1.2 && (!byM[c.key] || c.odd > byM[c.key].odd)) byM[c.key] = c;
+  const nAlg = Object.keys(byM).length;
+  if (nAlg < 4) for (const c of candidates(true)) if (!taken.has(c.key) && c.odd >= 1.2 && !byM[c.key]) byM[c.key] = { ...c, why: (c.why || "") + " (regole larghe)" };
+  const legs = Object.values(byM).sort((x, y) => (y.why?.includes("larghe") ? 0 : 1) - (x.why?.includes("larghe") ? 0 : 1) || y.prob - x.prob).slice(0, 6);
+  log("sistema: partite con algoritmo pieno", nAlg);
   if (legs.length >= 3) {
     sis.byDay[TODAY] = { per: Math.round(STAKE / legs.length * 100) / 100, legs: legs.map(legOut) };
     for (const d of Object.keys(sis.byDay)) if (d < addDays(TODAY, -14)) delete sis.byDay[d];
