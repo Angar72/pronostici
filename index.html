@@ -22,7 +22,7 @@
 .slip .teams{overflow-wrap:break-word;hyphens:auto;font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.02em;line-height:1.2;color:var(--ink)}
 .slip .sc{grid-column:1/-1;display:flex;align-items:center;gap:6px;justify-content:center;margin-top:4px;padding:5px 8px;border:2px solid var(--metal-ink);border-radius:6px;background:rgba(255,255,255,.55);font-family:"Oswald",sans-serif;font-size:14px;text-transform:uppercase;letter-spacing:.04em;color:#111}
 .slip .sc b{font-size:20px;font-family:"Oswald",sans-serif}.slip .sc.live{background:#fff3c4}
-.slip .warn{display:block;margin:3px 0;padding:4px 6px;background:#b3261e;color:#fff!important;font-family:"Oswald",sans-serif;font-size:13px;border-radius:4px}
+.slip .warn{display:block;margin:3px 0;font-family:"Oswald",sans-serif;font-size:12px;font-style:italic;opacity:.8}
 .slip .gols{grid-column:1/-1;font-family:"Special Elite",monospace;font-size:12px;line-height:1.5;padding:4px 8px;background:rgba(255,255,255,.35);border-radius:4px}.slip .gols b{font-family:"Oswald",sans-serif;font-size:12px;text-transform:uppercase}.slip .gols .tlogo{display:none}
 .slip .tlogo{width:16px!important;height:16px!important;margin:0 3px 0 0;vertical-align:-2px;display:inline-block}
 .slip .lm .note{margin-top:3px}
@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 5 dic · Giulia anche per gli extra</div>
+        <div class="stamp">Versione 7 dic · partite rinviate annullate</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -1474,6 +1474,7 @@ if (typeof module !== "undefined") module.exports = Model;
     return out;
   }
   function hit(k, res) {
+    if (res.void) return true; // partita rinviata/annullata: per il bookmaker non conta (quota 1)
     const h = res.hg, a = res.ag;
     return { "1": h > a, "X": h === a, "2": h < a, "1X": h >= a, "X2": h <= a, "Over 2,5": h + a > 2, "Under 2,5": h + a < 3, "Over 1,5": h + a > 1,
       "Goal": h > 0 && a > 0, "No Goal": h === 0 || a === 0 }[k];
@@ -1717,6 +1718,7 @@ if (typeof module !== "undefined") module.exports = Model;
         return `<span class="live-inline"><span class="dot"></span>in corso ${lv.hg}-${lv.ag} ${liveWhen(lv)}</span> (letto alle ${esc(lv.read)}) · per ora <b class="${ok ? "ok" : "ko"}">${ok ? "✓" : "✗"}</b>${eventsHtml(lv)}`;
       }
       const ok = hit(s.k, r.res);
+      if (r.res.void) return `rinviata a un altro giorno · <b>annullata</b>, per il bookmaker vale quota 1 e la schedina resta con le altre partite`;
       return `finita ${r.res.hg}-${r.res.ag} · <b class="${ok ? "ok" : "ko"}">${ok ? "✓ indovinata" : "✗ sbagliata"}</b>${eventsHtml({ goals: SCORERS[r.id + "|" + r.m.h + "|" + r.m.a] || [], reds: [] })}`;
     };
     const line = (r, s = r.s) => `<div class="bet">
@@ -1788,7 +1790,7 @@ if (typeof module !== "undefined") module.exports = Model;
               ${r.s.warn ? `<div class="warn">⚠ ${esc(r.s.warn)}</div>` : ""}<div class="note">${esc(r.L.d.name)}${mpTxt(r.id, r.m.h, r.m.a)} · indice di favore <b>${pct(r.s.prob)}</b> (${r.s.mkt == null ? `solo modello ${pct(r.s.model)}%, prudenzialmente ${pct(r.s.prob)}, quota stimata` : `modello ${pct(r.s.model)}%, bookmaker ${pct(r.s.mkt)}%${r.s.edge ? ", con valore" : ""}`})</div>
               ${(() => { const g = SCORERS[r.id + "|" + r.m.h + "|" + r.m.a]; return g && g.length ? eventsHtml({ goals: g, reds: [] }) : lv ? eventsHtml(lv) : ""; })()}</div>
             <div class="lp"><span class="pick">${esc(r.s.k)}</span><span class="q">${fmtQ(r.s.odd)}${r.s.est ? "*" : ""}</span>${r.s.odd0 != null && r.s.odd0 !== r.s.odd ? `<small>era ${fmtQ(r.s.odd0)}</small>` : ""}${stl ? `<span class="esito">${stl === "win" ? "✓ VINTA" : stl === "lose" ? "✗ PERSA" : stl === "live-ok" ? "✓ per ora" : "✗ per ora"}</span>` : ""}</div>
-            ${r.res ? `<div class="sc">Finale <b>${r.res.hg}-${r.res.ag}</b></div>` : lv ? `<div class="sc live"><span class="dot"></span>In corso <b>${lv.hg}-${lv.ag}</b> ${liveWhen(lv)}</div>` : ""}
+            ${r.res ? `<div class="sc">${finTxt(r.res)}</div>` : lv ? `<div class="sc live"><span class="dot"></span>In corso <b>${lv.hg}-${lv.ag}</b> ${liveWhen(lv)}</div>` : ""}
           </div>`; }).join("")}
         <div class="note">Quota: ${tk.map(r => fmtQ(r.s.odd) + (r.s.est ? "*" : "")).join(" × ")} = <b>${fmtQ(q)}</b>${frozen?.qAt ? ` · quote Planetwin aggiornate alle ${esc(frozen.qAt)}` : ""}${anyEst ? `<br>* quota stimata dal modello: il bookmaker non l'ha ancora pubblicata, controlla la quota reale prima di giocare.` : ""}</div>
         ${(() => {
@@ -1838,7 +1840,7 @@ if (typeof module !== "undefined") module.exports = Model;
     return `<div class="ticket" style="border-color:var(--warn)">${head}
       <p class="note">Una sola schedina con le partite più sicure non ancora iniziate: ${q * R.stake - R.stake >= R.lost - 0.005 ? `se vince copre i ${euro(R.lost)} persi e la nuova giocata da ${euro(R.stake)}` : `con le sole giocate sicure non si recuperano tutti i ${euro(R.lost)}: se vince ne recupera ${euro(q * R.stake - R.stake)}`}.</p>
       ${tk.map(r => `<div style="display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:baseline">
-          <span style="min-width:0;font-weight:600">${TL(r.m.h)}${RCt(r.id, r.m.h, r.m.a, r.m.h)} – ${TL(r.m.a)}${RCt(r.id, r.m.h, r.m.a, r.m.a)}${r.res ? ` <span class="note">${r.res.hg}-${r.res.ag}</span>` : ""}</span>
+          <span style="min-width:0;font-weight:600">${TL(r.m.h)}${RCt(r.id, r.m.h, r.m.a, r.m.h)} – ${TL(r.m.a)}${RCt(r.id, r.m.h, r.m.a, r.m.a)}${r.res ? ` <span class="note">${r.res.void ? "rinviata" : r.res.hg + "-" + r.res.ag}</span>` : ""}</span>
           <b style="white-space:nowrap">${esc(r.s.k)} · ${fmtQ(r.s.odd)}${r.res ? (hit(r.s.k, r.res) ? ' <span class="ok">✓</span>' : ' <span class="ko">✗</span>') : ""}</b>
           <span class="note">${esc(dayLabel(r.m.d))}${r.m.t ? " " + esc(r.m.t) : ""} · ${esc(r.L.d.name)} · indice <b>${pct(r.s.prob)}</b> (modello ${pct(r.s.model)}%, bookmaker ${pct(r.s.mkt)}%)${(() => { if (r.res) return ""; const lv = liveFor(r.id, r.m.h, r.m.a); return lv ? ` · <span class="live-inline"><span class="dot"></span>in corso ${lv.hg}-${lv.ag} ${liveWhen(lv)}</span> per ora ${hit(r.s.k, lv) ? '<span class="ok">✓</span>' : '<span class="ko">✗</span>'}` : ""; })()}</span><span></span>
           ${(() => { const g = SCORERS[r.id + "|" + r.m.h + "|" + r.m.a]; return g && g.length ? `<span style="grid-column:1/-1">${eventsHtml({ goals: g, reds: [] })}</span>` : ""; })()}
@@ -2123,9 +2125,20 @@ if (typeof module !== "undefined") module.exports = Model;
     const res = playedOf(x.id).find(m => m.h === x.h && m.a === x.a && m.d >= x.d) || null;
     let t = x.t;
     if (!t && lg) { const f = (lg.fixtures || []).find(r => { const q = r.split("|"); return q[2] === x.h && q[3] === x.a; }); if (f) t = f.split("|")[1]; }
+    // Toni, 7/12: partita rinviata a un altro giorno = annullata per il bookmaker, la schedina vale con le altre.
+    // La riconosco da ESPN (rinviata/annullata) oppure perché in calendario ora è in un giorno successivo.
+    let voided = false;
+    if (!res && (x.d < today() || (x.d === today() && t && hhmm() > addMinHM(t, 150)))) {
+      const moved = (lg?.fixtures || []).some(r => { const q = r.split("|"); return q[2] === x.h && q[3] === x.a && q[0] > x.d && dayDiffD(x.d, q[0]) <= 120; });
+      voided = !!VOID[x.id + "|" + x.h + "|" + x.a] || moved;
+    } else if (!res && VOID[x.id + "|" + x.h + "|" + x.a]) voided = true;
+    const vres = voided ? { void: true, hg: 0, ag: 0 } : res;
     return { id: x.id, L: { d: lg || { name: x.id } }, m: { d: x.d, t: t || "", h: x.h, a: x.a },
-      s: { k: x.k, odd: x.odd, odd0: x.odd0, warn: x.warn, prob: x.prob, model: x.model, mkt: x.mkt, est: !!x.est, edge: 0, score: x.prob }, res };
+      s: { k: x.k, odd: voided ? 1 : x.odd, odd0: voided ? x.odd : x.odd0, odd0: x.odd0, warn: x.warn, prob: x.prob, model: x.model, mkt: x.mkt, est: !!x.est, edge: 0, score: x.prob }, res: vres };
   }
+  function addMinHM(t, n) { const [h, m] = t.split(":").map(Number), z = h * 60 + m + n; return z >= 1440 ? "99:99" : String(Math.floor(z / 60)).padStart(2, "0") + ":" + String(z % 60).padStart(2, "0"); }
+  function dayDiffD(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 864e5); }
+  const finTxt = res => res.void ? `<b>Rinviata</b> · annullata, quota 1` : `Finale <b>${res.hg}-${res.ag}</b>`;
   // statistica: quante schedine vinte per numero di stelle, su tutti i giorni salvati con almeno 2 schedine
   function starStats() {
     const agg = [0, 0, 0].map(() => ({ n: 0, w: 0 }));
@@ -2532,7 +2545,7 @@ if (typeof module !== "undefined") module.exports = Model;
     return `<div class="leg ${stl || ""}"><div class="lt"><b class="hr">${t ? esc(t) : "--:--"}</b></div>
       <div class="lm"><div class="teams">${teams}</div>${note ? `<div class="note">${note}</div>` : ""}</div>
       <div class="lp"><span class="pick">${pick}</span>${q ? `<span class="q">${q}</span>` : ""}${odd0 ? `<small>era ${odd0}</small>` : ""}${stl ? `<span class="esito">${{ win: "✓ VINTA", lose: "✗ PERSA", "live-ok": "✓ per ora", "live-ko": "✗ per ora", scored: "✓ HA SEGNATO", noscore: "✗ NON HA SEGNATO" }[stl] || ""}</span>` : ""}</div>
-      ${res ? `<div class="sc">Finale <b>${res.hg}-${res.ag}</b></div>` : lv ? `<div class="sc live"><span class="dot"></span>In corso <b>${lv.hg}-${lv.ag}</b> ${liveWhen(lv)}</div>` : ""}</div>`;
+      ${res ? `<div class="sc">${finTxt(res)}</div>` : lv ? `<div class="sc live"><span class="dot"></span>In corso <b>${lv.hg}-${lv.ag}</b> ${liveWhen(lv)}</div>` : ""}</div>`;
   }
   // marcatori del giorno (21/11): 1 o 2 attaccanti in forma di squadre nettamente favorite, solo da seguire
   function marcatoriHtml(day) {
@@ -2756,7 +2769,7 @@ if (typeof module !== "undefined") module.exports = Model;
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026120501;
+  const BUILD = 2026120701;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
@@ -2981,9 +2994,10 @@ if (typeof module !== "undefined") module.exports = Model;
     });
     return best;
   }
-  let espnBusy = false;
+  let espnBusy = false, voidNew = false;
   const pastBoards = {};
   const liveClock = {};
+  const VOID = {}; // partite rinviate o annullate (ESPN), chiave id|casa|ospite
   // minuto di gioco dal cronometro ESPN (secondi dall'inizio) più il tempo passato dalla lettura
   function clockTxt(c) {
     if (!c) return "intervallo";
@@ -3036,7 +3050,8 @@ if (typeof module !== "undefined") module.exports = Model;
           live.push([m.id, m.h, m.a, hg, ag, "sospesa", m.goals || "", (REDS[m.id + "|" + m.h + "|" + m.a] || []).join(";")].join("|"));
           return;
         }
-        if (/postpon|cancel|abandon|suspend|delay/i.test(s.name || "")) return;
+        if (/postpon|cancel/i.test(s.name || "")) { if (!VOID[m.id + "|" + m.h + "|" + m.a]) { VOID[m.id + "|" + m.h + "|" + m.a] = m.d; voidNew = true; } return; }
+        if (/abandon|suspend|delay/i.test(s.name || "")) return;
         if (s.completed) rows.push([m.id, m.d, m.h, m.a, hg, ag].join("|"));
         else if (s.state === "in") {
           const half = /HALFTIME|HALF_TIME|INTERMISSION/i.test(s.name || "");
@@ -3068,7 +3083,7 @@ if (typeof module !== "undefined") module.exports = Model;
       mergeManual();
       const st = $("#stamp"); if (st) st.textContent = "Risultati letti alle " + now;
       render();
-    } finally { espnBusy = false; }
+    } finally { espnBusy = false; if (voidNew) { voidNew = false; try { render(); } catch (e) {} } }
   }
   // giocate extra: risultato, tempi, cartellini, angoli e tiri in porta letti da ESPN
   async function extraSync(cache) {

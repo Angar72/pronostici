@@ -81,8 +81,12 @@ for (const l of lineupLegs) {
     const miss = [], sides = [];
     for (const [side, team] of [["home", l.h], ["away", l.a]]) {
       const R = ros.find(r => r.homeAway === side) || ros[side === "home" ? 0 : 1]; if (!R) continue;
-      const xi = new Set((R.roster || []).filter(p => p.starter).map(p => nrm(p.athlete?.displayName)));
-      for (const [n, c] of topScorers(team)) if (!xi.has(nrm(n))) { miss.push(`${n} (${team}, ${c} gol nelle ultime 10) non è titolare`); sides.push(side === "home" ? "h" : "a"); }
+      // Toni, 7/12 (Krstovic in Lazio–Atalanta): chi è in panchina può giocare, quindi NON è un'assenza.
+      // Conta solo chi non è proprio tra i convocati; nomi confrontati anche per cognome (ESPN a volte li scrive diversi).
+      const names = ps => ps.map(p => nrm(p.athlete?.displayName || p.athlete?.fullName));
+      const all = names(R.roster || []), last = x => x.split(" ").pop();
+      const inList = (n, L) => L.some(x => x === nrm(n) || (last(x) === last(nrm(n)) && last(x).length >= 4));
+      for (const [n, c] of topScorers(team)) if (!inList(n, all)) { miss.push(`${n} (${team}, ${c} gol nelle ultime 10) non è tra i convocati`); sides.push(side === "home" ? "h" : "a"); }
     }
     l.xi = NOWT; l.warn = miss.join(" · "); lchanged = true;
     // conta davvero? 1/1X dipendono dalla squadra di casa, 2/X2 dall'ospite, Goal/Over da tutte e due (Under/No Goal no)

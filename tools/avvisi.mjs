@@ -47,6 +47,8 @@ async function result(l) {
       const sh = Math.max(...nm(H).map(n => eSim(l.h, n))), sa = Math.max(...nm(A).map(n => eSim(l.a, n)));
       if (sh > 0 && sa > 0 && sh + sa > bs) { bs = sh + sa; best = { e, H, A }; }
     }
+    // rinviata o annullata: per il bookmaker la partita non conta (quota 1), la schedina vale con le altre (Toni, 7/12)
+    if (best && /postpon|cancel/i.test(best.e.status?.type?.name || "")) return { void: true, hg: 0, ag: 0 };
     if (best) return best.e.status?.type?.completed ? { hg: +best.H.score || 0, ag: +best.A.score || 0 } : { pending: true };
   }
   return null;
@@ -103,10 +105,10 @@ for (const day of days) {
     if (Date.now() < last + 110 * 60000) continue;
     const res = await Promise.all(t.legs.map(result));
     if (res.some(r => !r || r.pending)) continue;
-    const ok = t.legs.every((l, i) => hit(l.k, res[i].hg, res[i].ag));
+    const ok = t.legs.every((l, i) => res[i].void || hit(l.k, res[i].hg, res[i].ag));
     if (!ok) { state[key] = "persa"; continue; }
-    const q = t.legs.reduce((a, l) => a * l.odd, 1);
-    const msg = `${t.name} vinta! Quota ${q.toFixed(2).replace(".", ",")} · incassi ${euro(t.stake * q)} con ${euro(t.stake)} giocati.\n` + t.legs.map((l, i) => `${l.h}-${l.a} ${res[i].hg}-${res[i].ag} (${l.k}) ✓`).join("\n");
+    const q = t.legs.reduce((a, l, i) => a * (res[i].void ? 1 : l.odd), 1);
+    const msg = `${t.name} vinta! Quota ${q.toFixed(2).replace(".", ",")} · incassi ${euro(t.stake * q)} con ${euro(t.stake)} giocati.\n` + t.legs.map((l, i) => (res[i].void ? `${l.h}-${l.a} rinviata (annullata, quota 1)` : `${l.h}-${l.a} ${res[i].hg}-${res[i].ag} (${l.k}) ✓`)).join("\n");
     console.log(DRY ? "[prova] " : "", key);
     if (!DRY) {
       const r = await send("Schedina vinta!", msg, "tada,soccer", "scommesse|" + day);
@@ -122,9 +124,9 @@ for (const day of days) {
   const last = D.legs.map(l => new Date(`${l.d}T${l.t || "23:00"}:00${l.d >= "2026-10-25" && l.d < "2027-03-28" ? "+01:00" : "+02:00"}`).getTime()).sort().pop();
   if (Date.now() < last + 110 * 60000) continue;
   const res = await Promise.all(D.legs.map(result)); if (res.some(r => !r || r.pending)) continue;
-  const ok = D.legs.map((l, i) => hit(l.k, res[i].hg, res[i].ag)), wrong = ok.filter(x => !x).length, n = D.legs.length, per = 20 / n;
+  const ok = D.legs.map((l, i) => res[i].void || hit(l.k, res[i].hg, res[i].ag)), wrong = ok.filter(x => !x).length, n = D.legs.length, per = 20 / n;
   if (wrong >= 2) { state[key] = "perso"; continue; }
-  const combos = D.legs.map((_, s) => D.legs.reduce((a, l, i) => i === s ? a : a * l.odd, 1) * per);
+  const combos = D.legs.map((_, s) => D.legs.reduce((a, l, i) => i === s ? a : a * (res[i].void ? 1 : l.odd), 1) * per);
   const pay = wrong ? combos[ok.indexOf(false)] : combos.reduce((a, b) => a + b, 0);
   const msg = (pay >= 20 ? `Sistema ${n - 1}/${n} vinto ${wrong ? "con 1 errore" : "con tutte giuste"}! Incasso ${euro(pay)} su ${euro(n * per)} giocati.\n` : `Sistema ${n - 1}/${n} chiuso con 1 errore: recuperi ${euro(pay)} su ${euro(n * per)} giocati.\n`) + D.legs.map((l, i) => `${l.h}-${l.a} ${res[i].hg}-${res[i].ag} (${l.k}) ${ok[i] ? "✓" : "✗"}`).join("\n");
   if (!DRY) { const r = await send(pay >= 20 ? "Sistema vinto!" : "Sistema con 1 errore", msg, "tada,soccer", "extra|" + day); if (!r.ok) continue; }
