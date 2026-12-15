@@ -2669,6 +2669,11 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
         if (g.some(x => x[0] === m.side && x[1] === m.player) && celNew("pr.cel." + k)) won.push({ key: k, title: m.player + " ha segnato!", pay: m.odd ? 20 * m.odd : 0 });
       }
     }
+    // last minute vinti (Toni, 15/12: Giulia per tutto quello che pronostichiamo)
+    for (const day of [today(), addDays(today(), -1)]) for (const x of state.lastminute?.byDay?.[day] || []) {
+      try { const r = hydrate({ id: x.id, d: day, h: x.h, a: x.a, k: x.k, odd: x.qmin, prob: x.prob }).res, k = "lm|" + day + "|" + x.h + "|" + x.a;
+        if (r && lmHit(x.k, r.hg, r.ag) && celNew("pr.cel." + k)) won.push({ key: k, title: "Last minute vinta!", pay: 20 * (x.odd || x.qmin || 2) }); } catch (e) {}
+    }
     try { for (const r of extraTally().rows) { const ld = r.sl.legs.map(l => l.d).sort().pop(); const k = "x|" + (r.sl.name || "") + "|" + ld;
       if (r.win && ld >= addDays(today(), -1) && celNew("pr.cel." + k)) won.push({ key: k, title: "Extra vinta: " + (r.sl.name || "multipla"), pay: (+store.get("pr.xstake", "20") || 20) * r.q }); } } catch (e) {}
     // Lotto e SuperEnalotto: festeggia se la giocata proposta per l'ultima estrazione (degli ultimi 2 giorni) ha vinto
@@ -2783,7 +2788,7 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026121505;
+  const BUILD = 2026121506;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}

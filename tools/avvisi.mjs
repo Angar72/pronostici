@@ -69,7 +69,7 @@ async function stato(l) {
     if (!best) continue;
     const st = best.e.status?.type || {};
     if (/postpon|cancel/i.test(st.name || "")) return { void: true, hg: 0, ag: 0, done: true };
-    return { hg: +best.H.score || 0, ag: +best.A.score || 0, done: !!st.completed, live: st.state === "in" };
+    return { hg: +best.H.score || 0, ag: +best.A.score || 0, done: !!st.completed, live: st.state === "in", e: best.e, H: best.H, A: best.A };
   }
   return null;
 }
@@ -182,6 +182,75 @@ for (const day of days) {
   if (!DRY) { const r = await send(pay >= 20 ? "Sistema vinto!" : "Sistema con 1 errore", msg, "tada,soccer", "extra|" + day); if (!r.ok) continue; }
   state[key] = "vinto"; sent++;
 }
+// ---------- Toni, 15/12: avvisi per TUTTO quello che pronostichiamo: multiple extra, marcatori, last minute ----------
+// regola di una giocata extra -> vinta (true) / persa (false) / non ancora decisa (null); in corso solo se è già sicura
+function extraEsito(l, r) {
+  if (!r) return null; if (r.void) return true;
+  const [rule, arg] = String(l.r || "").split(":"), [lo, hi] = String(arg || "").split("-").map(Number), h = r.hg, a = r.ag, t = h + a;
+  const fine = { homewin: h > a, awaywin: a > h, dc1x: h >= a, dcx2: a >= h, over: t > lo, awayscores: a >= 1, mgh: h >= lo && h <= hi, awaymg: a > h && t >= lo && t <= hi }[rule];
+  if (fine === undefined) return null; // regole che non so seguire in automatico (tempi, cartellini, angoli)
+  if (r.done) return fine;
+  if (!r.live) return null;
+  if ((rule === "over" && t > lo) || (rule === "awayscores" && a >= 1)) return true;
+  if ((rule === "mgh" && h > hi) || (rule === "awaymg" && t > hi)) return false;
+  return null;
+}
+try {
+  const X = live.extra || {}, man = X.res || {}, xst = X.stake || 20;
+  for (const [si, sl] of (X.slips || []).entries()) {
+    const ld = sl.legs.map(l => l.d).sort(), lastD = ld[ld.length - 1];
+    if (lastD < addDays(today, -1) || ld[0] > today) continue;
+    const nome = sl.name || `Multipla extra ${si + 1}`, key = `x|${nome}|${lastD}`;
+    if (state[key]) continue;
+    const rs = await Promise.all(sl.legs.map(l => l.d <= today ? stato(l) : null));
+    const es = sl.legs.map((l, i) => (si + "-" + i) in man ? man[si + "-" + i] : extraEsito(l, rs[i]));
+    if (es.some(v => v === false)) { state[key] = "persa"; continue; }
+    let fatte = sl.legs.filter((_, i) => es[i] === true && state[`${key}|p${i}`]).length;
+    const n = sl.legs.length;
+    for (let i = 0; i < n; i++) {
+      const k = `${key}|p${i}`; if (es[i] !== true || state[k]) continue;
+      state[k] = 1; fatte++; if (fatte === n) continue;
+      const l = sl.legs[i], r = rs[i];
+      const msg = `✅ ${l.h} – ${l.a} · ${l.mkt}${l.pick && l.pick !== "Sì" ? " " + l.pick : ""}${r ? ` · ${r.hg}-${r.ag}${r.done ? "" : " in corso"}` : ""}\nVinte ${fatte} di ${n} · ne ${n - fatte === 1 ? "manca 1" : "mancano " + (n - fatte)}`;
+      if (!DRY) { const rr = await send(`${nome}: vinta la ${fatte}ª!`, msg, "white_check_mark", "extra|" + l.d, true); if (!rr.ok) { delete state[k]; fatte--; continue; } }
+      console.log("extra, partita vinta:", k); sent++;
+    }
+    if (es.every(v => v === true)) {
+      const q = sl.legs.reduce((a, l, i) => a * (rs[i]?.void ? 1 : l.odd), 1);
+      const msg = `${nome} vinta! Quota ${q.toFixed(2).replace(".", ",")} · incassi ${euro(xst * q)} con ${euro(xst)} giocati.`;
+      if (!DRY) { const rr = await send("Extra vinta!", msg, "tada,soccer", "extra|" + lastD); if (!rr.ok) continue; }
+      state[key] = "vinta"; sent++; console.log("extra vinta:", key);
+    }
+  }
+} catch (e) { console.log("avvisi extra:", String(e).slice(0, 120)); }
+// marcatori del giorno: avviso appena il giocatore segna
+try {
+  const nrmP = x => String(x || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z ]/g, " ").trim();
+  for (const day of days) for (const m of live.marcatori?.byDay?.[day] || []) {
+    const key = `mc|${day}|${m.player}`; if (state[key]) continue;
+    const r = await stato({ id: m.id, d: m.d || day, h: m.h, a: m.a }); if (!r?.e) continue;
+    const tid = (m.side === "h" ? r.H : r.A)?.team?.id, last = x => nrmP(x).split(" ").pop();
+    const gol = (r.e.competitions?.[0]?.details || []).filter(x => x.scoringPlay && !x.ownGoal && (!tid || x.team?.id === tid))
+      .filter(x => { const n = x.athletesInvolved?.[0]?.displayName || ""; return nrmP(n) === nrmP(m.player) || last(n) === last(m.player); });
+    if (!gol.length) { if (r.done) state[key] = "no"; continue; }
+    const quando = gol.map(x => x.clock?.displayValue).filter(Boolean).join(", ");
+    const msg = `⚽ ${m.player} (${m.team}) ha segnato${quando ? " al " + quando : ""}!\n${m.h} – ${m.a} ${r.hg}-${r.ag}${r.done ? "" : " in corso"}` + (m.odd ? ` · quota ${String(m.odd).replace(".", ",")}, con 20 € incassi ${euro(20 * m.odd)}` : "");
+    if (!DRY) { const rr = await send("Marcatore a segno!", msg, "tada,soccer", "extra|" + day); if (!rr.ok) continue; }
+    state[key] = "gol"; sent++; console.log("marcatore:", key);
+  }
+} catch (e) { console.log("avvisi marcatori:", String(e).slice(0, 120)); }
+// last minute segnalati: avviso se la giocata è vinta
+try {
+  for (const day of days) for (const x of live.lastminute?.byDay?.[day] || []) {
+    const key = `lm|${day}|${x.h}|${x.a}|${x.k}`; if (state[key]) continue;
+    const r = await stato({ id: x.id, d: day, h: x.h, a: x.a }); if (!r) continue;
+    if (giaPersa(x.k, r)) { state[key] = "persa"; continue; }
+    if (!giaVinta(x.k, r)) continue;
+    const msg = `${x.h} – ${x.a} ${r.hg}-${r.ag}${r.done ? "" : " in corso"} · ${x.k} vinta! Con 20 € a quota ${String(x.odd).replace(".", ",")} incassi ${euro(20 * x.odd)}.`;
+    if (!DRY) { const rr = await send("Last minute vinta! ⚡", msg, "tada,zap", "extra|" + day); if (!rr.ok) continue; }
+    state[key] = "vinta"; sent++; console.log("last minute vinta:", key);
+  }
+} catch (e) { console.log("avvisi last minute:", String(e).slice(0, 120)); }
 // ---------- Lotto e SuperEnalotto: avviso se la giocata proposta dal sito per l'ultima estrazione ha vinto ----------
 // Le regole delle giocate le prendo direttamente dalla pagina (index.html), così sono identiche a quelle che vedi sul sito.
 try {
