@@ -91,6 +91,8 @@ let stateG = 0; try { stateG = JSON.parse(fs.readFileSync(STATE, "utf8"))._giuli
 async function send(title, msg, tags, go, noGif) {
   const [gv, gd] = String(go || "").split("|");
   const q = new URLSearchParams({ title, message: msg, tags, priority: "high", click: "https://angar72.github.io/pronostici/#c=" + encodeURIComponent(code) + (gv ? "&v=" + gv + "&d=" + gd : "") });
+  // pulsante "Guarda Giulia": apre l'app e fa ripartire il video con l'audio anche giorni dopo (Toni, 15/12)
+  if (!noGif) q.set("actions", `view, Guarda Giulia, ${q.get("click")}&g=1, clear=true`);
   if (!noGif) try {
     stateG++; const n = GONLY.length ? GONLY[(stateG - 1) % GONLY.length] : ((stateG - 1) % GN) + 1;
     const ext = process.env.FORMATO === "jpg" ? "jpg" : "gif";

@@ -682,6 +682,8 @@ if (typeof module !== "undefined") module.exports = Model;
 })();
 </script>
 <script>
+var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
+
 (() => {
   const SITE = /github\.io$/.test(location.hostname);
   const ARTIFACT_URL = "https://claude.ai/artifact/4bnLvuuqP2WndYFicmkNyV";
@@ -713,6 +715,8 @@ if (typeof module !== "undefined") module.exports = Model;
     const hv = /[#&]v=([a-z]+)/.exec(location.hash || ""), hd = /[#&]d=(\d{4}-\d{2}-\d{2})/.exec(location.hash || "");
     // dalla notifica: pagina e giorno da aprire (#c=…&v=extra&d=AAAA-MM-GG), letti prima che l'indirizzo venga ripulito
     const go = hv ? hv[1] + "|" + (hd ? hd[1] : "") : null;
+    // pulsante "Guarda Giulia" della notifica (#…&g=1): fa ripartire il video anche per una vincita già festeggiata
+    if (/[#&]g=1/.test(location.hash || "")) GFORCE = hd ? hd[1] : today();
     if (go && go.startsWith("lotto|")) { state.sec = "lotto"; state.lv = "giocate"; state.ld = go.split("|")[1] || null; }
     if (go) { const [v, d] = go.split("|"); if (v === "scommesse" || v === "extra") { state.sec = "calcio"; state.view = v; if (d) { if (v === "extra") state.xday = d; else { state.day = d; state.dayPicked = true; } } } }
   } catch (e) {}
@@ -2640,28 +2644,29 @@ if (typeof module !== "undefined") module.exports = Model;
 
   // ---- Giulia festeggia: una volta per ogni schedina vinta (oggi o ieri), solo sul sito ----
   function maybeCelebrate() {
+    const celNew = k => !!GFORCE || store.get(k, "") !== "1";
     if (!SITE || document.getElementById("giulia")) return;
     const won = [];
-    for (const day of [today(), addDays(today(), -1)]) {
+    for (const day of [...new Set([today(), addDays(today(), -1), ...(GFORCE ? [GFORCE] : [])])]) {
       const ft = frozenFor(day); if (!ft) continue;
       const list = ft.tickets.map((tk, i) => ({ tk, stake: ft.stake || 20, name: `Schedina ${i + 1}`, key: day + "|" + i }));
       if (ft.recovery?.legs?.length) list.push({ tk: ft.recovery.legs, stake: ft.recovery.stake || 20, name: "Recupero", key: day + "|r" });
       // vinta anche prima del fischio finale se le giocate che mancano sono già sicure (Goal, Over raggiunti) — Toni, 15/12
       const sicura = r => { if (r.res) return hit(r.s.k, r.res); const lv = liveFor(r.id, r.m.h, r.m.a); return !!lv && !!({ "Goal": lv.hg > 0 && lv.ag > 0, "Over 1,5": lv.hg + lv.ag > 1, "Over 2,5": lv.hg + lv.ag > 2 })[r.s.k]; };
-      list.forEach(x => { if (x.tk.every(sicura) && store.get("pr.cel." + x.key, "") !== "1") won.push(x); });
+      list.forEach(x => { if (x.tk.every(sicura) && celNew("pr.cel." + x.key)) won.push(x); });
     }
     // anche gli extra (Toni, 5/12): sistema vinto, multiple extra vinte, marcatori che hanno segnato
-    for (const day of [today(), addDays(today(), -1)]) {
+    for (const day of [...new Set([today(), addDays(today(), -1), ...(GFORCE ? [GFORCE] : [])])]) {
       const S = state.sistemi?.byDay?.[day];
-      if (S?.legs?.length) { try { const E = sistemaEval(S); if (E.state === "won" && store.get("pr.cel.sis|" + day, "") !== "1") won.push({ key: "sis|" + day, title: "Sistema extra vinto!", pay: E.pay }); } catch (e) {} }
+      if (S?.legs?.length) { try { const E = sistemaEval(S); if (E.state === "won" && celNew("pr.cel.sis|" + day)) won.push({ key: "sis|" + day, title: "Sistema extra vinto!", pay: E.pay }); } catch (e) {} }
       for (const m of state.marcatori?.byDay?.[day] || []) {
         const g = state.raw?.[m.id]?.sc?.[m.d + "|" + m.h + "|" + m.a] || (SCORERN[m.id + "|" + m.h + "|" + m.a] || []);
         const k = "mc|" + day + "|" + m.player;
-        if (g.some(x => x[0] === m.side && x[1] === m.player) && store.get("pr.cel." + k, "") !== "1") won.push({ key: k, title: m.player + " ha segnato!", pay: m.odd ? 20 * m.odd : 0 });
+        if (g.some(x => x[0] === m.side && x[1] === m.player) && celNew("pr.cel." + k)) won.push({ key: k, title: m.player + " ha segnato!", pay: m.odd ? 20 * m.odd : 0 });
       }
     }
     try { for (const r of extraTally().rows) { const ld = r.sl.legs.map(l => l.d).sort().pop(); const k = "x|" + (r.sl.name || "") + "|" + ld;
-      if (r.win && ld >= addDays(today(), -1) && store.get("pr.cel." + k, "") !== "1") won.push({ key: k, title: "Extra vinta: " + (r.sl.name || "multipla"), pay: (+store.get("pr.xstake", "20") || 20) * r.q }); } } catch (e) {}
+      if (r.win && ld >= addDays(today(), -1) && celNew("pr.cel." + k)) won.push({ key: k, title: "Extra vinta: " + (r.sl.name || "multipla"), pay: (+store.get("pr.xstake", "20") || 20) * r.q }); } } catch (e) {}
     // Lotto e SuperEnalotto: festeggia se la giocata proposta per l'ultima estrazione (degli ultimi 2 giorni) ha vinto
     const LD = (state.lotto?.draws || []).slice().sort((a, b) => a.date < b.date ? 1 : -1);
     if (LD.length > 3 && LD[0].date >= addDays(today(), -2)) {
@@ -2673,6 +2678,8 @@ if (typeof module !== "undefined") module.exports = Model;
       const o = seOutcome(SD, 0);
       if (o && o.won && store.get("pr.cel.se|" + SD[0].date, "") !== "1") won.push({ key: "se|" + SD[0].date, title: "SuperEnalotto: " + o.hit.length + " numeri" + (o.ssHit ? " + SuperStar" : "") + "!", pay: 0, lotto: true });
     }
+    if (GFORCE && !won.length) won.push({ key: "g|" + GFORCE, title: "Abbiamo vinto!", pay: 0 });
+    GFORCE = null;
     if (!won.length) return;
     won.forEach(x => store.set("pr.cel." + x.key, "1"));
     const tot = won.reduce((a, x) => a + (x.pay != null ? x.pay : x.stake * x.tk.reduce((q, r) => q * r.s.odd, 1)), 0);
@@ -2771,7 +2778,7 @@ if (typeof module !== "undefined") module.exports = Model;
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026121501;
+  const BUILD = 2026121502;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
