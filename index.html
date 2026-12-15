@@ -716,7 +716,7 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
     // dalla notifica: pagina e giorno da aprire (#c=…&v=extra&d=AAAA-MM-GG), letti prima che l'indirizzo venga ripulito
     const go = hv ? hv[1] + "|" + (hd ? hd[1] : "") : null;
     // pulsante "Guarda Giulia" della notifica (#…&g=1): fa ripartire il video anche per una vincita già festeggiata
-    if (/[#&]g=1/.test(location.hash || "")) GFORCE = hd ? hd[1] : today();
+    if (/[#&]g=1/.test(location.hash || "")) GFORCE = hd ? hd[1] : new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" }); // today() qui non esiste ancora
     if (go && go.startsWith("lotto|")) { state.sec = "lotto"; state.lv = "giocate"; state.ld = go.split("|")[1] || null; }
     if (go) { const [v, d] = go.split("|"); if (v === "scommesse" || v === "extra") { state.sec = "calcio"; state.view = v; if (d) { if (v === "extra") state.xday = d; else { state.day = d; state.dayPicked = true; } } } }
   } catch (e) {}
@@ -2696,7 +2696,7 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
         <button class="gs" style="position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;font:inherit;font-weight:600;padding:10px 14px;border-radius:999px;border:0;background:rgba(0,0,0,.6);color:#fff">🔊 Tocca per sentire Giulia</button>
         <div style="position:absolute;left:0;right:0;bottom:0;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:center;color:#fff;display:grid;gap:8px">
           <div style="font-family:var(--font-display);font-style:italic;font-weight:800;font-size:32px;text-transform:uppercase;color:#12C25E;text-shadow:0 2px 12px rgba(0,0,0,.6)">${won.length > 1 ? won.length + " vincite!" : esc(won[0].title || won[0].name + " vinta!")}</div>
-          ${tot > 0 ? `<div style="font-size:18px">Incassi <b>${euro(tot)}</b>${won.some(x => x.title?.startsWith("SuperEnalotto")) ? " + premio SuperEnalotto" : ""}</div>` : `<div style="font-size:18px">Controlla il premio in ricevitoria</div>`}
+          ${tot > 0 ? `<div style="font-size:18px">Incassi <b>${euro(tot)}</b>${won.some(x => x.title?.startsWith("SuperEnalotto")) ? " + premio SuperEnalotto" : ""}</div>` : (won.some(x => x.lotto) ? `<div style="font-size:18px">Controlla il premio in ricevitoria</div>` : "")}
           <button style="font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;background:#12C25E;color:#03170B;max-width:320px;width:100%;justify-self:center">Grazie Giulia!</button>
         </div></div>`;
     document.body.appendChild(box);
@@ -2778,7 +2778,7 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026121502;
+  const BUILD = 2026121503;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
