@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 15 dic · avvisi partita per partita</div>
+        <div class="stamp">Versione 16 dic · iPad a tutto schermo</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -682,7 +682,10 @@ if (typeof module !== "undefined") module.exports = Model;
 })();
 </script>
 <script>
-var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
+var GFORCE = null;
+// iPad e schermi larghi (Toni, 16/12): la pagina si ingrandisce fino a riempire lo schermo
+function fitTablet() { try { const w = window.innerWidth, z = w >= 760 ? Math.min(w / 680, 1.7) : 1; document.querySelectorAll(".wrap").forEach(el => el.style.zoom = z === 1 ? "" : String(Math.round(z * 100) / 100)); } catch (e) {} }
+addEventListener("resize", fitTablet); addEventListener("orientationchange", () => setTimeout(fitTablet, 200)); document.addEventListener("DOMContentLoaded", fitTablet); setTimeout(fitTablet, 0); // giorno di cui rivedere Giulia (pulsante della notifica)
 
 (() => {
   const SITE = /github\.io$/.test(location.hostname);
@@ -2788,7 +2791,7 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026121506;
+  const BUILD = 2026121601;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
