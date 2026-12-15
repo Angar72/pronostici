@@ -3,6 +3,7 @@
 // e manda un avviso una sola volta per schedina. Env: SITE_CODE, NTFY_TOPIC (segreti del repository).
 import { webcrypto as w } from "node:crypto"; import fs from "node:fs";
 const code = (process.env.SITE_CODE || "").trim().toUpperCase(), topic = (process.env.NTFY_TOPIC || "").trim(), OP_KEY = (process.env.ODDSPAPI_KEY || "").trim();
+const NOWMS = process.env.NOW ? Date.parse(process.env.NOW) : Date.now();
 const DRY = !!process.env.DRY, STATE = "tools/avvisi-stato.json";
 if (!code || !topic) { console.log("segreti mancanti"); process.exit(0); }
 const fetchJ = async u => { try { const r = await fetch(u); return r.ok ? r.json() : null; } catch { return null; } };
@@ -23,7 +24,7 @@ async function seal(name, obj) {
   fs.writeFileSync(`data/${name}.enc`, JSON.stringify({ iv: Buffer.from(iv).toString("base64"), ct: Buffer.from(ct).toString("base64") }));
 }
 // stessi abbinamenti dei nomi usati dalla pagina
-const ESPN_LG = { it_1: "ita.1", it_2: "ita.2", en_1: "eng.1", es_1: "esp.1", de_1: "ger.1", fr_1: "fra.1", nl_1: "ned.1", pt_1: "por.1", be_1: "bel.1", no_1: "nor.1", se_1: "swe.1", cl: "uefa.champions", el: "uefa.europa", ecl: "uefa.europa.conf", unl: "uefa.nations" };
+const ESPN_LG = { it_1: "ita.1", it_2: "ita.2", en_1: "eng.1", es_1: "esp.1", de_1: "ger.1", fr_1: "fra.1", nl_1: "ned.1", pt_1: "por.1", be_1: "bel.1", no_1: "nor.1", se_1: "swe.1", cl: "uefa.champions", el: "uefa.europa", ecl: "uefa.europa.conf", unl: "uefa.nations", es_c: "esp.copa_del_rey", it_c: "ita.coppa_italia", en_fa: "eng.fa", en_lc: "eng.league_cup", de_c: "ger.dfb_pokal", fr_c: "fra.coupe_de_france", nl_c: "ned.cup", pt_c: "por.taca.portugal" };
 const E_ALIAS = { "psg": "paris saint germain", "inter": "internazionale", "man united": "manchester united", "man utd": "manchester united", "man city": "manchester city", "wolves": "wolverhampton", "spurs": "tottenham", "atletico": "atletico madrid", "bayern": "bayern munich", "gladbach": "monchengladbach", "sporting": "sporting cp", "athletic": "athletic club", "betis": "real betis", "leverkusen": "bayer leverkusen", "paris": "paris fc", "rennes": "stade rennais", "lione": "lyon", "marsiglia": "marseille", "stoccarda": "stuttgart", "barcellona": "barcelona", "siviglia": "sevilla", "lipsia": "leipzig", "bayern monaco": "bayern munich", "union saint gilloise": "union st gilloise", "lilla": "lille", "bruges": "club brugge", "magonza": "mainz", "friburgo": "freiburg", "colonia": "cologne" };
 const E_STOP = new Set(["fc", "ac", "cf", "sc", "afc", "ssc", "as", "us", "ss", "calcio", "club", "de", "sk", "fk", "if", "bk", "ik", "cd", "rc", "ud", "sd", "ca", "and", "the", "bc", "sv", "vfb", "vfl", "tsg", "fsv", "rcd", "aj", "ogc", "losc", "stade", "real", "hove", "albion"]);
 const eNorm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ø/g, "o").replace(/æ/g, "ae").replace(/å/g, "a").replace(/ß/g, "ss").replace(/&/g, " and ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
@@ -53,10 +54,32 @@ async function result(l) {
   }
   return null;
 }
+// stato della singola partita (anche in corso): { hg, ag, done, live, void }
+async function stato(l) {
+  if (!ESPN_LG[l.id]) return null;
+  for (const day of [l.d, addDays(l.d, -1), addDays(l.d, 1)]) {
+    let best = null, bs = 0;
+    for (const e of await board(ESPN_LG[l.id], day)) {
+      const c = e.competitions?.[0]?.competitors || [], H = c.find(x => x.homeAway === "home"), A = c.find(x => x.homeAway === "away");
+      if (!H || !A) continue;
+      const nm = t => [t.team?.displayName, t.team?.shortDisplayName, t.team?.name].filter(Boolean);
+      const sh = Math.max(...nm(H).map(n => eSim(l.h, n))), sa = Math.max(...nm(A).map(n => eSim(l.a, n)));
+      if (sh > 0 && sa > 0 && sh + sa > bs) { bs = sh + sa; best = { e, H, A }; }
+    }
+    if (!best) continue;
+    const st = best.e.status?.type || {};
+    if (/postpon|cancel/i.test(st.name || "")) return { void: true, hg: 0, ag: 0, done: true };
+    return { hg: +best.H.score || 0, ag: +best.A.score || 0, done: !!st.completed, live: st.state === "in" };
+  }
+  return null;
+}
+// giocata già vinta? A fine partita col risultato; in corso solo se non può più cambiare (Goal, Over)
+const giaVinta = (k, r) => r && (r.void || (r.done ? hit(k, r.hg, r.ag) : r.live && ({ "Goal": r.hg > 0 && r.ag > 0, "Over 1,5": r.hg + r.ag > 1, "Over 2,5": r.hg + r.ag > 2 })[k]));
+const giaPersa = (k, r) => r && !r.void && ((r.done && !hit(k, r.hg, r.ag)) || (r.live && ({ "Under 2,5": r.hg + r.ag > 2, "NoGoal": r.hg > 0 && r.ag > 0, "No Goal": r.hg > 0 && r.ag > 0 })[k]));
 const hit = (k, h, a) => ({ "1": h > a, "X": h === a, "2": h < a, "1X": h >= a, "X2": h <= a, "12": h !== a, "Over 2,5": h + a > 2, "Under 2,5": h + a < 3, "Over 1,5": h + a > 1, "Goal": h > 0 && a > 0, "NoGoal": h === 0 || a === 0 })[k];
 const euro = v => v.toFixed(2).replace(".", ",") + " €";
 
-const rome = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit" }).format(new Date(process.env.NOW || Date.now()));
+const rome = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit" }).format(new Date(NOWMS));
 const today = rome.slice(0, 10), hour = +rome.slice(11, 13);
 const days = hour < 3 ? [addDays(today, -1), today] : [today];
 const live = await open("live"), byDay = live.schedine?.byDay || {};
@@ -97,18 +120,43 @@ for (const day of days) {
   // recuperi del giorno prima giocati oggi
   const prev = byDay[addDays(day, -1)];
   if (prev?.recovery?.legs?.some(l => l.d === day)) list.push({ name: "Recupero", legs: prev.recovery.legs, stake: prev.recovery.stake || 20 });
+  // Toni, 15/12: un avviso per ogni partita vinta della schedina, appena è sicura ("vinta la 1ª, ne mancano 2 di 3")
+  const MET = ["🥇 Oro", "🥈 Argento", "🥉 Bronzo"];
+  const perPartita = list.map((t, i) => ({ ...t, label: t.name === "Recupero" ? "Recupero" : "Schedina " + (MET[i] || i + 1) }));
+  const S = live.sistemi?.byDay?.[day]; if (S?.legs?.length) perPartita.push({ name: "Sistema", label: "Sistema extra", legs: S.legs, sistema: true });
+  for (const t of perPartita) {
+    if (!t.legs.some(l => l.d === day && l.t && new Date(`${l.d}T${l.t}:00${l.d >= "2026-10-25" && l.d < "2027-03-28" ? "+01:00" : "+02:00"}`).getTime() <= NOWMS)) continue;
+    const rs = await Promise.all(t.legs.map(stato));
+    const vinte = t.legs.map((l, i) => giaVinta(l.k, rs[i])), perse = t.legs.map((l, i) => giaPersa(l.k, rs[i])).filter(Boolean).length;
+    if (perse > (t.sistema ? 1 : 0)) continue; // schedina già persa: niente avvisi
+    const nV = vinte.filter(Boolean).length, n = t.legs.length;
+    let fatte = t.legs.filter((_, i) => vinte[i] && state[`${day}|${t.name}|p${i}`]).length;
+    for (let i = 0; i < n; i++) {
+      const k = `${day}|${t.name}|p${i}`; if (!vinte[i] || state[k]) continue;
+      state[k] = 1; const l = t.legs[i], r = rs[i]; fatte++;
+      if (fatte === n && !t.sistema) continue; // ultima partita: arriva l'avviso "Schedina vinta!" con Giulia
+      const quale = rs[i].void ? "rinviata (vale come vinta, quota 1)" : `${r.hg}-${r.ag}${r.done ? "" : " in corso"}`;
+      const resto = n - fatte;
+      const msg = `✅ ${l.h} – ${l.a} · ${l.k} · ${quale}\nVinte ${fatte} di ${n}` + (resto ? ` · ne ${resto === 1 ? "manca 1" : "mancano " + resto}` : "") + (t.sistema && perse ? " (1 errore già usato)" : "");
+      if (!DRY) { const rr = await send(`${t.label}: vinta la ${fatte}ª!`, msg, "white_check_mark", (t.sistema ? "extra|" : "scommesse|") + day, true); if (!rr.ok) { delete state[k]; fatte--; continue; } }
+      console.log("partita vinta:", k); sent++;
+    }
+  }
   for (const t of list) {
     const key = day + "|" + t.name;
     if (state[key]) continue;
     // controllo solo dopo la fine prevista dell'ultima partita della schedina (inizio + 1 ora e 50)
     const last = t.legs.map(l => new Date(`${l.d}T${l.t || "23:00"}:00${l.d >= "2026-10-25" && l.d < "2027-03-28" ? "+01:00" : "+02:00"}`).getTime()).sort().pop();
-    if (Date.now() < last + 110 * 60000) continue;
-    const res = await Promise.all(t.legs.map(result));
-    if (res.some(r => !r || r.pending)) continue;
-    const ok = t.legs.every((l, i) => res[i].void || hit(l.k, res[i].hg, res[i].ag));
-    if (!ok) { state[key] = "persa"; continue; }
+    // Toni, 15/12: se l'ultima giocata che manca è già sicura (es. Goal o Over raggiunto a partita in corso)
+    // la schedina è già vinta, senza aspettare il fischio finale
+    const first = t.legs.map(l => new Date(`${l.d}T${l.t || "23:00"}:00${l.d >= "2026-10-25" && l.d < "2027-03-28" ? "+01:00" : "+02:00"}`).getTime()).sort()[0];
+    if (NOWMS < first) continue;
+    const res = await Promise.all(t.legs.map(stato));
+    if (t.legs.some((l, i) => giaPersa(l.k, res[i]))) { state[key] = "persa"; continue; }
+    if (!t.legs.every((l, i) => giaVinta(l.k, res[i]))) { if (NOWMS > last + 6 * 3600000 && res.every(r => r?.done)) state[key] = "persa"; continue; }
     const q = t.legs.reduce((a, l, i) => a * (res[i].void ? 1 : l.odd), 1);
-    const msg = `${t.name} vinta! Quota ${q.toFixed(2).replace(".", ",")} · incassi ${euro(t.stake * q)} con ${euro(t.stake)} giocati.\n` + t.legs.map((l, i) => (res[i].void ? `${l.h}-${l.a} rinviata (annullata, quota 1)` : `${l.h}-${l.a} ${res[i].hg}-${res[i].ag} (${l.k}) ✓`)).join("\n");
+    const nomeS = t.name === "Recupero" ? "Recupero" : "Schedina " + (["🥇 Oro", "🥈 Argento", "🥉 Bronzo"][list.indexOf(t)] || list.indexOf(t) + 1);
+    const msg = `${nomeS} vinta!${res.some(r => !r.done) ? " (già sicura, la partita è ancora in corso)" : ""} Quota ${q.toFixed(2).replace(".", ",")} · incassi ${euro(t.stake * q)} con ${euro(t.stake)} giocati.\n` + t.legs.map((l, i) => (res[i].void ? `${l.h}-${l.a} rinviata (annullata, quota 1)` : `${l.h}-${l.a} ${res[i].hg}-${res[i].ag}${res[i].done ? "" : " in corso"} (${l.k}) ✓`)).join("\n");
     console.log(DRY ? "[prova] " : "", key);
     if (!DRY) {
       const r = await send("Schedina vinta!", msg, "tada,soccer", "scommesse|" + day);
@@ -122,7 +170,7 @@ for (const day of days) {
   const D = live.sistemi?.byDay?.[day]; if (!D?.legs?.length) continue;
   const key = day + "|Sistema"; if (state[key]) continue;
   const last = D.legs.map(l => new Date(`${l.d}T${l.t || "23:00"}:00${l.d >= "2026-10-25" && l.d < "2027-03-28" ? "+01:00" : "+02:00"}`).getTime()).sort().pop();
-  if (Date.now() < last + 110 * 60000) continue;
+  if (NOWMS < last + 110 * 60000) continue;
   const res = await Promise.all(D.legs.map(result)); if (res.some(r => !r || r.pending)) continue;
   const ok = D.legs.map((l, i) => res[i].void || hit(l.k, res[i].hg, res[i].ag)), wrong = ok.filter(x => !x).length, n = D.legs.length, per = 20 / n;
   if (wrong >= 2) { state[key] = "perso"; continue; }
@@ -176,7 +224,7 @@ const LM_MAX = 4, LM_CHECKS = 3, BK = "planetwin365.it";
 // esiti che so leggere nelle quote di Planetwin: [mercato, esito]
 const MK = { "1": ["101", "101"], "X": ["101", "102"], "2": ["101", "103"], "1X": ["101902", "101902"], "12": ["101902", "101903"], "X2": ["101902", "101904"], "Over 2,5": ["1010", "1010"], "Over 1,5": ["108", "108"], "Under 2,5": ["1010", "1011"], "Goal": ["104", "104"], "NoGoal": ["104", "105"] };
 try {
-  const nowR = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).format(new Date(process.env.NOW || Date.now()));
+  const nowR = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).format(new Date(NOWMS));
   const odds = await open("odds");
   const lm = live.lastminute || (live.lastminute = { byDay: {} }); lm.byDay[today] = lm.byDay[today] || [];
   const chk = lm.checked || (lm.checked = {}); for (const k of Object.keys(chk)) if (!k.startsWith(today)) delete chk[k];

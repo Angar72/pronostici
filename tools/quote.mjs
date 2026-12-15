@@ -59,7 +59,7 @@ if (changed) await seal("live", live);
 // Da circa 75 minuti prima del calcio d'inizio ESPN pubblica le formazioni. Per ogni partita delle schedine
 // guardo i migliori marcatori delle due squadre (ultime 10 partite, tutte le competizioni) e se uno di loro
 // non è tra i titolari lo scrivo sulla partita (avviso "⚠") e mando una notifica una volta sola. Nessuna quota consumata.
-const ESPN_LG = { it_1: "ita.1", it_2: "ita.2", en_1: "eng.1", es_1: "esp.1", de_1: "ger.1", fr_1: "fra.1", nl_1: "ned.1", pt_1: "por.1", be_1: "bel.1", no_1: "nor.1", se_1: "swe.1", cl: "uefa.champions", el: "uefa.europa", ecl: "uefa.europa.conf", unl: "uefa.nations" };
+const ESPN_LG = { it_1: "ita.1", it_2: "ita.2", en_1: "eng.1", es_1: "esp.1", de_1: "ger.1", fr_1: "fra.1", nl_1: "ned.1", pt_1: "por.1", be_1: "bel.1", no_1: "nor.1", se_1: "swe.1", cl: "uefa.champions", el: "uefa.europa", ecl: "uefa.europa.conf", unl: "uefa.nations", es_c: "esp.copa_del_rey", it_c: "ita.coppa_italia", en_fa: "eng.fa", en_lc: "eng.league_cup", de_c: "ger.dfb_pokal", fr_c: "fra.coupe_de_france", nl_c: "ned.cup", pt_c: "por.taca.portugal" };
 const nrm = x => String(x || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 const sameTeam = (a, b) => { const A = nrm(a).split(" ").filter(w => w.length >= 3 && !["club", "calcio", "football", "real", "sporting", "united", "city"].includes(w)), B = new Set(nrm(b).split(" ")); return nrm(a) === nrm(b) || A.some(w => B.has(w)); };
 const topScorers = team => {

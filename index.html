@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 7 dic · partite rinviate annullate</div>
+        <div class="stamp">Versione 15 dic · avvisi partita per partita</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -2646,7 +2646,9 @@ if (typeof module !== "undefined") module.exports = Model;
       const ft = frozenFor(day); if (!ft) continue;
       const list = ft.tickets.map((tk, i) => ({ tk, stake: ft.stake || 20, name: `Schedina ${i + 1}`, key: day + "|" + i }));
       if (ft.recovery?.legs?.length) list.push({ tk: ft.recovery.legs, stake: ft.recovery.stake || 20, name: "Recupero", key: day + "|r" });
-      list.forEach(x => { if (x.tk.every(r => r.res && hit(r.s.k, r.res)) && store.get("pr.cel." + x.key, "") !== "1") won.push(x); });
+      // vinta anche prima del fischio finale se le giocate che mancano sono già sicure (Goal, Over raggiunti) — Toni, 15/12
+      const sicura = r => { if (r.res) return hit(r.s.k, r.res); const lv = liveFor(r.id, r.m.h, r.m.a); return !!lv && !!({ "Goal": lv.hg > 0 && lv.ag > 0, "Over 1,5": lv.hg + lv.ag > 1, "Over 2,5": lv.hg + lv.ag > 2 })[r.s.k]; };
+      list.forEach(x => { if (x.tk.every(sicura) && store.get("pr.cel." + x.key, "") !== "1") won.push(x); });
     }
     // anche gli extra (Toni, 5/12): sistema vinto, multiple extra vinte, marcatori che hanno segnato
     for (const day of [today(), addDays(today(), -1)]) {
@@ -2769,7 +2771,7 @@ if (typeof module !== "undefined") module.exports = Model;
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026120701;
+  const BUILD = 2026121501;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
