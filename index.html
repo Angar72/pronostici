@@ -717,7 +717,9 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
     const go = hv ? hv[1] + "|" + (hd ? hd[1] : "") : null;
     // pulsante "Guarda Giulia" della notifica (#…&g=1): fa ripartire il video anche per una vincita già festeggiata
     // salvato anche in memoria: se la pagina si ricarica per la nuova versione, l'indirizzo con g=1 si perde (Toni, 15/12)
-    if (/[#&]g=1/.test(location.hash || "")) store.set("pr.gforce", (hd ? hd[1] : new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })) + "|" + Date.now());
+    // g=1 può arrivare nell'indirizzo normale (?g=1&gd=GIORNO) o dopo il # (alcune app su iPhone perdono la parte dopo #)
+    const gq = /[?&]g=1/.test(location.search || "") || /[#&]g=1/.test(location.hash || ""), gdq = /[?&]gd=(\d{4}-\d{2}-\d{2})/.exec(location.search || "");
+    if (gq) { store.set("pr.gforce", (gdq ? gdq[1] : hd ? hd[1] : new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Rome" })) + "|" + Date.now()); try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
     { const gf = String(store.get("pr.gforce", "")).split("|"); if (gf[0] && Date.now() - +gf[1] < 10 * 60000) GFORCE = gf[0]; }
     if (go && go.startsWith("lotto|")) { state.sec = "lotto"; state.lv = "giocate"; state.ld = go.split("|")[1] || null; }
     if (go) { const [v, d] = go.split("|"); if (v === "scommesse" || v === "extra") { state.sec = "calcio"; state.view = v; if (d) { if (v === "extra") state.xday = d; else { state.day = d; state.dayPicked = true; } } } }
@@ -2781,7 +2783,7 @@ var GFORCE = null; // giorno di cui rivedere Giulia (pulsante della notifica)
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026121504;
+  const BUILD = 2026121505;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}

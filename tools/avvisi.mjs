@@ -92,7 +92,7 @@ async function send(title, msg, tags, go, noGif) {
   const [gv, gd] = String(go || "").split("|");
   const q = new URLSearchParams({ title, message: msg, tags, priority: "high", click: "https://angar72.github.io/pronostici/#c=" + encodeURIComponent(code) + (gv ? "&v=" + gv + "&d=" + gd : "") });
   // pulsante "Guarda Giulia": apre l'app e fa ripartire il video con l'audio anche giorni dopo (Toni, 15/12)
-  if (!noGif) { q.set("click", q.get("click") + "&g=1"); q.set("actions", `view, Guarda Giulia, ${q.get("click")}, clear=true`); } // anche toccando la notifica parte Giulia
+  if (!noGif) { q.set("click", q.get("click").replace("/pronostici/#", "/pronostici/?g=1" + (gd ? "&gd=" + gd : "") + "#") + "&g=1"); q.set("actions", `view, Guarda Giulia, ${q.get("click")}, clear=true`); } // anche toccando la notifica parte Giulia
   if (!noGif) try {
     stateG++; const n = GONLY.length ? GONLY[(stateG - 1) % GONLY.length] : ((stateG - 1) % GN) + 1;
     const ext = process.env.FORMATO === "jpg" ? "jpg" : "gif";
