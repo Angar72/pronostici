@@ -91,6 +91,8 @@ let stateG = 0; try { stateG = JSON.parse(fs.readFileSync(STATE, "utf8"))._giuli
 async function send(title, msg, tags, go, noGif) {
   const [gv, gd] = String(go || "").split("|");
   const q = new URLSearchParams({ title, message: msg, tags, priority: "high", click: "https://angar72.github.io/pronostici/#c=" + encodeURIComponent(code) + (gv ? "&v=" + gv + "&d=" + gd : "") });
+  // avvisi delle singole partite vinte: solo il messaggio, toccandolo non si aprono i Pronostici (Toni, 16/12)
+  if (go === "-") q.delete("click");
   // pulsante "Guarda Giulia": apre l'app e fa ripartire il video con l'audio anche giorni dopo (Toni, 15/12)
   if (!noGif) { q.set("click", q.get("click").replace("/pronostici/#", "/pronostici/?g=1" + (gd ? "&gd=" + gd : "") + "#") + "&g=1"); q.set("actions", `view, Guarda Giulia, ${q.get("click")}, clear=true`); } // anche toccando la notifica parte Giulia
   if (!noGif) try {
@@ -140,7 +142,7 @@ for (const day of days) {
       const quale = rs[i].void ? "rinviata (vale come vinta, quota 1)" : `${r.hg}-${r.ag}${r.done ? "" : " in corso"}`;
       const resto = n - fatte;
       const msg = `✅ ${l.h} – ${l.a} · ${l.k} · ${quale}\nVinte ${fatte} di ${n}` + (resto ? ` · ne ${resto === 1 ? "manca 1" : "mancano " + resto}` : "") + (t.sistema && perse ? " (1 errore già usato)" : "");
-      if (!DRY) { const rr = await send(`${t.label}: vinta la ${fatte}ª!`, msg, "white_check_mark", (t.sistema ? "extra|" : "scommesse|") + day, true); if (!rr.ok) { delete state[k]; fatte--; continue; } }
+      if (!DRY) { const rr = await send(`${t.label}: vinta la ${fatte}ª!`, msg, "white_check_mark", "-", true); if (!rr.ok) { delete state[k]; fatte--; continue; } }
       console.log("partita vinta:", k); sent++;
     }
   }
@@ -212,7 +214,7 @@ try {
       state[k] = 1; fatte++; if (fatte === n) continue;
       const l = sl.legs[i], r = rs[i];
       const msg = `✅ ${l.h} – ${l.a} · ${l.mkt}${l.pick && l.pick !== "Sì" ? " " + l.pick : ""}${r ? ` · ${r.hg}-${r.ag}${r.done ? "" : " in corso"}` : ""}\nVinte ${fatte} di ${n} · ne ${n - fatte === 1 ? "manca 1" : "mancano " + (n - fatte)}`;
-      if (!DRY) { const rr = await send(`${nome}: vinta la ${fatte}ª!`, msg, "white_check_mark", "extra|" + l.d, true); if (!rr.ok) { delete state[k]; fatte--; continue; } }
+      if (!DRY) { const rr = await send(`${nome}: vinta la ${fatte}ª!`, msg, "white_check_mark", "-", true); if (!rr.ok) { delete state[k]; fatte--; continue; } }
       console.log("extra, partita vinta:", k); sent++;
     }
     if (es.every(v => v === true)) {
