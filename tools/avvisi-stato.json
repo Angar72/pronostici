@@ -1,5 +1,5 @@
 {
- "_giulia": 48,
+ "_giulia": 49,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -76,5 +76,6 @@
  "x|Coppa del Re · 17/12|2026-12-17|p1": 1,
  "x|Coppa del Re · 17/12|2026-12-17": "vinta",
  "mc|2026-12-17|Kylian Mbappé": "no",
- "2026-12-17|Schedina 1": "persa"
+ "2026-12-17|Schedina 1": "persa",
+ "mc|2026-12-17|Vangelis Pavlidis": "gol"
 }
