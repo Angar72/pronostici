@@ -1,5 +1,5 @@
 {
- "_giulia": 47,
+ "_giulia": 48,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -72,5 +72,8 @@
  "se|2026-12-17": "persa",
  "lotto|2026-12-17": "vinta",
  "x|Coppa del Re · 17/12|2026-12-17|p0": 1,
- "x|Coppa di Portogallo · 17/12|2026-12-17|p0": 1
+ "x|Coppa di Portogallo · 17/12|2026-12-17|p0": 1,
+ "x|Coppa del Re · 17/12|2026-12-17|p1": 1,
+ "x|Coppa del Re · 17/12|2026-12-17": "vinta",
+ "mc|2026-12-17|Kylian Mbappé": "no"
 }
