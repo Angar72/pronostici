@@ -1,5 +1,5 @@
 {
- "_giulia": 50,
+ "_giulia": 51,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -82,5 +82,7 @@
  "x|Coppa di Portogallo · 17/12|2026-12-17": "vinta",
  "2026-12-18|Recupero|p0": 1,
  "x|Coppa di Francia · 18/12|2026-12-18|p0": 1,
- "x|Coppa di Francia · 18/12|2026-12-18|p1": 1
+ "x|Coppa di Francia · 18/12|2026-12-18|p1": 1,
+ "lotto|2026-12-18": "persa",
+ "se|2026-12-18": "vinta"
 }
