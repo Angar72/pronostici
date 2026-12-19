@@ -606,13 +606,20 @@ if (!BACKTEST) {
     // quota del marcatore: Planetwin (e i bookmaker italiani) su OddsPapi non pubblicano il mercato "gol del giocatore";
     // prendo la quota media di quelli che lo pubblicano, come riferimento (1 richiesta per partita, al massimo 2 al giorno)
     const nm = x => eNorm(String(x).includes(",") ? String(x).split(",").reverse().join(" ") : x);
+    const sameP = (x, y) => { const A = nm(x), B = nm(y); return A === B || (A.split(" ").pop() === B.split(" ").pop() && A.split(" ").pop().length >= 4); };
     for (const c of pick) {
       const fid = odds[c.id]?.fx?.[c.h + "|" + c.a]; if (!fid || !OP_KEY) continue;
       await new Promise(r => setTimeout(r, 2500));
       const j = await fetchJ(`https://api.oddspapi.io/v4/odds?fixtureId=${encodeURIComponent(fid)}&bookmakers=stake,20bet,tiptorro,cloudbet,tonybet&apiKey=${OP_KEY}`, 1);
       const pr = [];
-      for (const v of Object.values(j?.bookmakerOdds || {})) for (const x of Object.values(v.markets?.["10733"]?.outcomes?.["10734"]?.players || {})) if (x.price > 1 && nm(x.playerName || x.name || "") === nm(c.player)) pr.push(x.price);
+      for (const v of Object.values(j?.bookmakerOdds || {})) for (const x of Object.values(v.markets?.["10733"]?.outcomes?.["10734"]?.players || {})) if (x.price > 1 && sameP(x.playerName || x.name || "", c.player)) pr.push(x.price);
       if (pr.length) { pr.sort((x, y) => x - y); c.odd = Math.round(pr[Math.floor(pr.length / 2)] * 100) / 100; c.oddSrc = "media altri bookmaker"; }
+    }
+    // Toni, 20/12: la quota del marcatore deve esserci SEMPRE. Se nessun bookmaker la pubblica (o la partita non è su
+    // OddsPapi) la stimo dalla probabilità che segni, con il margine tipico dei bookmaker (circa 8%)
+    for (const c of pick) if (!(c.odd > 1)) {
+      const p = c.pw > 0 ? c.pw : Math.min(0.85, Math.max(0.3, 1 - Math.exp(-(c.g10 || 7) / (c.of10 || 10))));
+      c.odd = Math.max(1.05, Math.round(100 / (p * 1.08)) / 100); c.oddSrc = "stimata";
     }
     mc.byDay[TODAY] = pick; changed.live = true;
     for (const d of Object.keys(mc.byDay)) if (d < addDays(TODAY, -7)) delete mc.byDay[d];

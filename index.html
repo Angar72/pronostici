@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 16 dic · iPad a tutto schermo</div>
+        <div class="stamp">Versione 20 dic · quote marcatori sempre</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -2559,6 +2559,8 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
       ${res ? `<div class="sc">${finTxt(res)}</div>` : lv ? `<div class="sc live"><span class="dot"></span>In corso <b>${lv.hg}-${lv.ag}</b> ${liveWhen(lv)}</div>` : ""}</div>`;
   }
   // marcatori del giorno (21/11): 1 o 2 attaccanti in forma di squadre nettamente favorite, solo da seguire
+  // quota del marcatore sempre presente (Toni, 20/12): se manca la stimo dalla probabilità che segni
+  const mcOdd = m => m.odd > 1 ? m.odd : Math.max(1.05, Math.round(100 / ((m.pw > 0 ? m.pw : 0.6) * 1.08)) / 100);
   function marcatoriHtml(day) {
     const M = state.marcatori?.byDay?.[day]; if (!M || !M.length) return "";
     return `<div class="day" style="margin-top:18px">Marcatori del giorno ⚽</div><div class="card slip gold"><div class="slip-head">Marcatore · segna sì</div>${M.map(m => {
@@ -2574,19 +2576,19 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
         <div class="gols"><b>${TL(m.h)}:</b> ${esc(gl("h"))}<br><b>${TL(m.a)}:</b> ${esc(gl("a"))}</div>` : "";
       const scored = liveG.length || (saved || []).some(([sd, n]) => sd === m.side && n === m.player);
       const mk = scored ? `<span class="ok">✓ ha segnato${liveG.length ? " " + liveG.map(x => x[2]).filter(Boolean).join(", ") : ""}</span>` : done ? '<span class="ko">✗ non ha segnato</span>' : lv ? `<span class="note">in corso ${lv.hg}-${lv.ag} ${liveWhen(lv)}</span>` : "·";
-      const q = m.odd ? ` · ${m.odd.toFixed(2).replace(".", ",")}` : "";
+      const q = mcOdd(m) ? ` · ${mcOdd(m).toFixed(2).replace(".", ",")}` : "";
       const stl = scored ? "win" : done ? "lose" : lv ? "" : "";
       return slipLeg({ t: m.t, teams: `${esc(m.player)} <span class="note">(${TL(m.team)})${m.weak ? " · meno sicuro" : ""}</span>`, res: null, lv: null,
         note: `${TL(m.h)} – ${TL(m.a)} · ${m.g10 ? `<b>${m.g10} gol nelle ultime ${m.of10}</b> partite${m.mpg ? `, <b>1 gol ogni ${m.mpg} minuti</b> giocati` : ""} · ` : ""}a segno in ${m.n5} delle ultime ${m.of} · ${esc(m.team)} vince al ${Math.round(m.pw * 100)}% secondo le quote${liveG.length ? ` · gol al ${esc(liveG.map(x => x[2]).filter(Boolean).join(", "))}` : ""}`,
-        pick: "Segna", q: m.odd ? m.odd.toFixed(2).replace(".", ",") : "", stl: scored ? "scored" : done ? "noscore" : "" }).replace('class="leg scored"', 'class="leg win"').replace('class="leg noscore"', 'class="leg lose"').replace(/<\/div>$/, resLine + "</div>"); }).join("")}
-      ${(() => { const qs = M.map(m => m.odd).filter(Boolean); if (!qs.length) return "";
+        pick: "Segna", q: mcOdd(m) ? mcOdd(m).toFixed(2).replace(".", ",") : "", stl: scored ? "scored" : done ? "noscore" : "" }).replace('class="leg scored"', 'class="leg win"').replace('class="leg noscore"', 'class="leg lose"').replace(/<\/div>$/, resLine + "</div>"); }).join("")}
+      ${(() => { const qs = M.map(m => mcOdd(m)).filter(Boolean); if (!qs.length) return "";
         const qt = qs.reduce((a, x) => a * x, 1), won = M.every(m => m.res === "si"), lost = M.some(m => m.res === "no");
         return `<div class="res"><div class="money-box">
           <div><span>Giocata</span><b class="num">${euro(20)}</b></div>
-          ${M.length > 1 ? M.map(m => m.odd ? `<div><span>${esc(m.player)} da solo</span><b class="num">${m.odd.toFixed(2).replace(".", ",")} → ${euro(20 * m.odd)}</b></div>` : "").join("") : ""}
+          ${M.length > 1 ? M.map(m => mcOdd(m) ? `<div><span>${esc(m.player)} da solo</span><b class="num">${mcOdd(m).toFixed(2).replace(".", ",")} → ${euro(20 * mcOdd(m))}</b></div>` : "").join("") : ""}
           <div><span>${qs.length > 1 ? "Quota insieme (multipla)" : "Quota"}</span><b class="num">${qt.toFixed(2).replace(".", ",")}</b></div>
           <div><span>Vincita possibile</span><b class="num">${euro(20 * qt)}</b></div></div></div>`; })()}
-      <p class="note">Solo da seguire. Si aggiorna in diretta mentre si gioca. ${M.some(m => m.odd) ? "La quota è indicativa: Planetwin non la pubblica nel servizio delle quote, è la media dei bookmaker che la pubblicano. Su Planetwin la trovi alla voce Marcatori, di solito simile." : "Quota non disponibile: su Planetwin la trovi alla voce Marcatori, di solito tra 1,50 e 2,50."}</p></div>`;
+      <p class="note">Solo da seguire. Si aggiorna in diretta mentre si gioca. ${M.some(m => mcOdd(m)) ? "La quota è indicativa: Planetwin non la pubblica nel servizio delle quote, è la media dei bookmaker che la pubblicano (se nessuno la pubblica è stimata dalla probabilità che segni). Su Planetwin la trovi alla voce Marcatori, di solito simile." : "Quota non disponibile: su Planetwin la trovi alla voce Marcatori, di solito tra 1,50 e 2,50."}</p></div>`;
   }
   // last minute: giocate suggerite durante le partite (le trova da sola il controllo ogni 15 minuti)
   function lmHit(k, h, a) {
@@ -2669,7 +2671,7 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
       for (const m of state.marcatori?.byDay?.[day] || []) {
         const g = state.raw?.[m.id]?.sc?.[m.d + "|" + m.h + "|" + m.a] || (SCORERN[m.id + "|" + m.h + "|" + m.a] || []);
         const k = "mc|" + day + "|" + m.player;
-        if (g.some(x => x[0] === m.side && x[1] === m.player) && celNew("pr.cel." + k)) won.push({ key: k, title: m.player + " ha segnato!", pay: m.odd ? 20 * m.odd : 0 });
+        if (g.some(x => x[0] === m.side && x[1] === m.player) && celNew("pr.cel." + k)) won.push({ key: k, title: m.player + " ha segnato!", pay: mcOdd(m) ? 20 * mcOdd(m) : 0 });
       }
     }
     // last minute vinti (Toni, 15/12: Giulia per tutto quello che pronostichiamo)
@@ -2791,7 +2793,7 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026121601;
+  const BUILD = 2026122001;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
