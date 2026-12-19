@@ -69,7 +69,9 @@ const topScorers = team => {
   const g = {}; for (const [q, sc] of all.slice(-10)) { const sd = nrm(q[1]) === nrm(team) ? "h" : "a"; for (const [s2, n] of sc) if (s2 === sd) g[n] = (g[n] || 0) + 1; }
   return Object.entries(g).filter(([, c]) => c >= 3).sort((x, y) => y[1] - x[1]).slice(0, 2);
 };
-const lineupLegs = legs.filter(l => l.t && mins(l.t) - now <= 75 && mins(l.t) - now >= -5 && !l.xi && ESPN_LG[l.id]);
+// Toni, 20/12 (Frosinone–Lazio tolta per giocatori che poi hanno giocato): controllo solo da 55 minuti prima,
+// quando le formazioni ufficiali sono uscite, e solo se ESPN ha la lista completa dei convocati (titolari + panchina)
+const lineupLegs = legs.filter(l => l.t && mins(l.t) - now <= 55 && mins(l.t) - now >= -5 && !l.xi && ESPN_LG[l.id]);
 let lchanged = false; const alerts = [];
 for (const l of lineupLegs) {
   try {
@@ -78,6 +80,7 @@ for (const l of lineupLegs) {
     if (!ev) continue;
     const sm = await (await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${ESPN_LG[l.id]}/summary?event=${ev.id}`)).json();
     const ros = sm.rosters || []; if (!ros.length || !ros.some(r => (r.roster || []).some(p => p.starter))) continue; // formazioni non ancora uscite
+    if (ros.length < 2 || ros.some(r => (r.roster || []).filter(p => p.starter).length < 11 || (r.roster || []).length < 16)) { console.log("formazioni incomplete, salto:", l.h, l.a); continue; }
     const miss = [], sides = [];
     for (const [side, team] of [["home", l.h], ["away", l.a]]) {
       const R = ros.find(r => r.homeAway === side) || ros[side === "home" ? 0 : 1]; if (!R) continue;
@@ -88,6 +91,8 @@ for (const l of lineupLegs) {
       const inList = (n, L) => L.some(x => x === nrm(n) || (last(x) === last(nrm(n)) && last(x).length >= 4));
       for (const [n, c] of topScorers(team)) if (!inList(n, all)) { miss.push(`${n} (${team}, ${c} gol nelle ultime 10) non è tra i convocati`); sides.push(side === "home" ? "h" : "a"); }
     }
+    // 3 o più marcatori "spariti" insieme = dati ESPN sbagliati o incompleti, non assenze vere: non tocco niente e riprovo al giro dopo
+    if (miss.length >= 3) { console.log("formazioni poco credibili, salto:", l.h, l.a, miss.length); continue; }
     l.xi = NOWT; l.warn = miss.join(" · "); lchanged = true;
     // conta davvero? 1/1X dipendono dalla squadra di casa, 2/X2 dall'ospite, Goal/Over da tutte e due (Under/No Goal no)
     const need = ["1", "1X"].includes(l.k) ? ["h"] : ["2", "X2"].includes(l.k) ? ["a"] : ["Goal", "Over 2,5", "Over 1,5"].includes(l.k) ? ["h", "a"] : [];
