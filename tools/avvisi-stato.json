@@ -1,5 +1,5 @@
 {
- "_giulia": 53,
+ "_giulia": 54,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -96,5 +96,7 @@
  "mc|2026-12-19|Patrik Schick": "gol",
  "2026-12-19|Sistema|p3": 1,
  "2026-12-19|Schedina 1": "persa",
- "2026-12-19|Sistema|p1": 1
+ "2026-12-19|Sistema|p1": 1,
+ "2026-12-19|Sistema|p2": 1,
+ "2026-12-19|Sistema": "vinto"
 }
