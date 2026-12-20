@@ -1,5 +1,5 @@
 {
- "_giulia": 56,
+ "_giulia": 57,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -109,5 +109,7 @@
  "lotto|2026-12-19": "persa",
  "2026-12-20|Sistema|p0": 1,
  "2026-12-20|Schedina 3|p0": 1,
- "2026-12-20|Schedina 1|p1": 1
+ "2026-12-20|Schedina 1|p1": 1,
+ "2026-12-20|Sistema|p2": 1,
+ "mc|2026-12-20|Amine Gouiri": "gol"
 }
