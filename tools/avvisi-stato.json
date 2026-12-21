@@ -1,5 +1,5 @@
 {
- "_giulia": 61,
+ "_giulia": 62,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -133,5 +133,6 @@
  "2026-12-20|Recupero": "vinta",
  "2026-12-20|Sistema": "vinto",
  "mc|2026-12-20|Kylian Mbappé": "gol",
- "se|2026-12-21": "persa"
+ "se|2026-12-21": "persa",
+ "mc|2026-12-21|Vangelis Pavlidis": "gol"
 }
