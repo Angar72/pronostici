@@ -1,5 +1,5 @@
 {
- "_giulia": 67,
+ "_giulia": 68,
  "lotto|2026-11-12": "persa",
  "se|2026-11-12": "persa",
  "lotto|2026-11-13": "persa",
@@ -142,5 +142,7 @@
  "lotto|2026-12-28": "persa",
  "se|2026-12-29": "persa",
  "lotto|2026-12-29": "persa",
- "mc|2026-12-29|Vangelis Pavlidis": "gol"
+ "mc|2026-12-29|Vangelis Pavlidis": "gol",
+ "2026-12-29|Schedina 1|p0": 1,
+ "2026-12-29|Schedina 1": "vinta"
 }
