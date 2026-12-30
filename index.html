@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 20 dic · quote marcatori sempre</div>
+        <div class="stamp">Versione 30 dic · Giulia dice quale schedina</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -2658,8 +2658,8 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
     const won = [];
     for (const day of [...new Set([today(), addDays(today(), -1), ...(GFORCE ? [GFORCE] : [])])]) {
       const ft = frozenFor(day); if (!ft) continue;
-      const list = ft.tickets.map((tk, i) => ({ tk, stake: ft.stake || 20, name: `Schedina ${i + 1}`, key: day + "|" + i }));
-      if (ft.recovery?.legs?.length) list.push({ tk: ft.recovery.legs, stake: ft.recovery.stake || 20, name: "Recupero", key: day + "|r" });
+      const list = ft.tickets.map((tk, i) => ({ tk, stake: ft.stake || 20, name: "Schedina " + (["🥇 Oro", "🥈 Argento", "🥉 Bronzo"][i] || i + 1), key: day + "|" + i, day }));
+      if (ft.recovery?.legs?.length) list.push({ tk: ft.recovery.legs, stake: ft.recovery.stake || 20, name: "Recupero", key: day + "|r", day });
       // vinta anche prima del fischio finale se le giocate che mancano sono già sicure (Goal, Over raggiunti) — Toni, 15/12
       const sicura = r => { if (r.res) return hit(r.s.k, r.res); const lv = liveFor(r.id, r.m.h, r.m.a); return !!lv && !!({ "Goal": lv.hg > 0 && lv.ag > 0, "Over 1,5": lv.hg + lv.ag > 1, "Over 2,5": lv.hg + lv.ag > 2 })[r.s.k]; };
       list.forEach(x => { if (x.tk.every(sicura) && celNew("pr.cel." + x.key)) won.push(x); });
@@ -2667,17 +2667,17 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
     // anche gli extra (Toni, 5/12): sistema vinto, multiple extra vinte, marcatori che hanno segnato
     for (const day of [...new Set([today(), addDays(today(), -1), ...(GFORCE ? [GFORCE] : [])])]) {
       const S = state.sistemi?.byDay?.[day];
-      if (S?.legs?.length) { try { const E = sistemaEval(S); if (E.state === "won" && celNew("pr.cel.sis|" + day)) won.push({ key: "sis|" + day, title: "Sistema extra vinto!", pay: E.pay }); } catch (e) {} }
+      if (S?.legs?.length) { try { const E = sistemaEval(S); if (E.state === "won" && celNew("pr.cel.sis|" + day)) won.push({ key: "sis|" + day, title: "Sistema extra vinto!", pay: E.pay, day }); } catch (e) {} }
       for (const m of state.marcatori?.byDay?.[day] || []) {
         const g = state.raw?.[m.id]?.sc?.[m.d + "|" + m.h + "|" + m.a] || (SCORERN[m.id + "|" + m.h + "|" + m.a] || []);
         const k = "mc|" + day + "|" + m.player;
-        if (g.some(x => x[0] === m.side && x[1] === m.player) && celNew("pr.cel." + k)) won.push({ key: k, title: m.player + " ha segnato!", pay: mcOdd(m) ? 20 * mcOdd(m) : 0 });
+        if (g.some(x => x[0] === m.side && x[1] === m.player) && celNew("pr.cel." + k)) won.push({ key: k, title: "Marcatore " + m.player, pay: 20 * mcOdd(m), day });
       }
     }
     // last minute vinti (Toni, 15/12: Giulia per tutto quello che pronostichiamo)
     for (const day of [today(), addDays(today(), -1)]) for (const x of state.lastminute?.byDay?.[day] || []) {
       try { const r = hydrate({ id: x.id, d: day, h: x.h, a: x.a, k: x.k, odd: x.qmin, prob: x.prob }).res, k = "lm|" + day + "|" + x.h + "|" + x.a;
-        if (r && lmHit(x.k, r.hg, r.ag) && celNew("pr.cel." + k)) won.push({ key: k, title: "Last minute vinta!", pay: 20 * (x.odd || x.qmin || 2) }); } catch (e) {}
+        if (r && lmHit(x.k, r.hg, r.ag) && celNew("pr.cel." + k)) won.push({ key: k, title: "Last minute " + x.h + "–" + x.a, pay: 20 * (x.odd || x.qmin || 2), day }); } catch (e) {}
     }
     try { for (const r of extraTally().rows) { const ld = r.sl.legs.map(l => l.d).sort().pop(); const k = "x|" + (r.sl.name || "") + "|" + ld;
       if (r.win && ld >= addDays(today(), -1) && celNew("pr.cel." + k)) won.push({ key: k, title: "Extra vinta: " + (r.sl.name || "multipla"), pay: (+store.get("pr.xstake", "20") || 20) * r.q }); } } catch (e) {}
@@ -2697,7 +2697,15 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
     GFORCE = null;
     if (!won.length) return;
     won.forEach(x => store.set("pr.cel." + x.key, "1"));
-    const tot = won.reduce((a, x) => a + (x.pay != null ? x.pay : x.stake * x.tk.reduce((q, r) => q * r.s.odd, 1)), 0);
+    const payOf = x => x.pay != null ? x.pay : x.stake * x.tk.reduce((q, r) => q * r.s.odd, 1);
+    const tot = won.reduce((a, x) => a + payOf(x), 0);
+    // Toni, 30/12: sotto Giulia anche quale schedina è stata vinta, con il suo importo (senza tutta la schedina)
+    const wonList = won.filter(x => !String(x.key).startsWith("g|")).map(x => {
+      const nome = String(x.title || x.name || "").replace(/ vint[oa]!?$/i, "").replace(/!$/, "");
+      const quando = x.day && x.day !== today() ? (x.day === addDays(today(), -1) ? " · ieri" : " · " + x.day.slice(8, 10) + "/" + x.day.slice(5, 7)) : "";
+      const v = payOf(x);
+      return `<div style="display:flex;justify-content:space-between;gap:12px;font-size:16px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.15)"><span style="text-align:left;min-width:0;overflow-wrap:anywhere">${esc(nome)}${quando}</span><b style="white-space:nowrap">${v > 0 ? euro(v) : "—"}</b></div>`;
+    }).join("");
     // Giulia a turno (assets/giulia.json dice quanti video ci sono) e a tutto schermo
     // quale video: chiedo sempre l'elenco aggiornato (assets/giulia.json) prima di scegliere
     const pickGiulia = (gj) => { const n = +gj.n || 2; const only = (gj.only || []).filter(x => x >= 1 && x <= n); const gk = +store.get("pr.gidx", "0") || 0; store.set("pr.gidx", String(gk + 1)); return only.length ? only[gk % only.length] : (gk % n) + 1; };
@@ -2711,6 +2719,7 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
         <button class="gs" style="position:absolute;top:calc(16px + env(safe-area-inset-top,0px));right:16px;font:inherit;font-weight:600;padding:10px 14px;border-radius:999px;border:0;background:rgba(0,0,0,.6);color:#fff">🔊 Tocca per sentire Giulia</button>
         <div style="position:absolute;left:0;right:0;bottom:0;padding:24px 16px calc(24px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.85));text-align:center;color:#fff;display:grid;gap:8px">
           <div style="font-family:var(--font-display);font-style:italic;font-weight:800;font-size:32px;text-transform:uppercase;color:#12C25E;text-shadow:0 2px 12px rgba(0,0,0,.6)">${won.length > 1 ? won.length + " vincite!" : esc(won[0].title || won[0].name + " vinta!")}</div>
+          ${wonList ? `<div style="max-width:420px;width:100%;justify-self:center;max-height:30vh;overflow:auto">${wonList}</div>` : ""}
           ${tot > 0 ? `<div style="font-size:18px">Incassi <b>${euro(tot)}</b>${won.some(x => x.title?.startsWith("SuperEnalotto")) ? " + premio SuperEnalotto" : ""}</div>` : (won.some(x => x.lotto) ? `<div style="font-size:18px">Controlla il premio in ricevitoria</div>` : "")}
           <button style="font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;background:#12C25E;color:#03170B;max-width:320px;width:100%;justify-self:center">Grazie Giulia!</button>
         </div></div>`;
@@ -2793,7 +2802,7 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026122001;
+  const BUILD = 2026123001;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
