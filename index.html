@@ -326,7 +326,7 @@ body[data-sec="lotto"] .ball{background:var(--chip);color:var(--ink)}
       <div style="display:grid;justify-items:end;gap:4px">
         <div class="stamp" id="stamp">In caricamento…</div>
         <a id="refresh" class="refresh" target="_blank" rel="noopener" href="https://angar72.github.io/pronostici/" style="text-decoration:none">Apri con risultati in diretta ↗</a>
-        <div class="stamp">Versione 30 dic · Giulia dice quale schedina</div>
+        <div class="stamp">Versione 30 dic · Giulia per ogni vincita</div>
       </div>
     </div>
     <div class="seg" role="group" aria-label="Sezione">
@@ -2695,8 +2695,15 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
     if (GFORCE && !won.length) won.push({ key: "g|" + GFORCE, title: "Abbiamo vinto!", pay: 0 });
     if (GFORCE) store.set("pr.gforce", "");
     GFORCE = null;
-    if (!won.length) return;
+    // Toni, 30/12: Giulia per OGNI singola vincita, una dopo l'altra (non tutte insieme in un solo video)
     won.forEach(x => store.set("pr.cel." + x.key, "1"));
+    GQ.push(...won.filter(x => !GQ.some(y => y.key === x.key)));
+    showGiulia();
+  }
+  var GQ = [];
+  function showGiulia() {
+    if (document.getElementById("giulia") || !GQ.length) return;
+    const won = [GQ.shift()];
     const payOf = x => x.pay != null ? x.pay : x.stake * x.tk.reduce((q, r) => q * r.s.odd, 1);
     const tot = won.reduce((a, x) => a + payOf(x), 0);
     // Toni, 30/12: sotto Giulia anche quale schedina è stata vinta, con il suo importo (senza tutta la schedina)
@@ -2721,10 +2728,10 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
           <div style="font-family:var(--font-display);font-style:italic;font-weight:800;font-size:32px;text-transform:uppercase;color:#12C25E;text-shadow:0 2px 12px rgba(0,0,0,.6)">${won.length > 1 ? won.length + " vincite!" : esc(won[0].title || won[0].name + " vinta!")}</div>
           ${wonList ? `<div style="max-width:420px;width:100%;justify-self:center;max-height:30vh;overflow:auto">${wonList}</div>` : ""}
           ${tot > 0 ? `<div style="font-size:18px">Incassi <b>${euro(tot)}</b>${won.some(x => x.title?.startsWith("SuperEnalotto")) ? " + premio SuperEnalotto" : ""}</div>` : (won.some(x => x.lotto) ? `<div style="font-size:18px">Controlla il premio in ricevitoria</div>` : "")}
-          <button style="font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;background:#12C25E;color:#03170B;max-width:320px;width:100%;justify-self:center">Grazie Giulia!</button>
+          <button style="font:inherit;font-weight:600;padding:12px;border-radius:12px;border:0;background:#12C25E;color:#03170B;max-width:320px;width:100%;justify-self:center">${GQ.length ? `Grazie Giulia! Prossima vincita (${GQ.length}) ›` : "Grazie Giulia!"}</button>
         </div></div>`;
     document.body.appendChild(box);
-    const close = () => box.remove();
+    const close = () => { box.remove(); if (GQ.length) setTimeout(showGiulia, 700); };
     box.querySelector("button:not(.gs)").onclick = close;
     const sBtn = box.querySelector(".gs");
     sBtn.onclick = (e) => { e.stopPropagation(); const vv = box.querySelector(".gv"); vv.muted = false; vv.currentTime = 0; vv.play().catch(() => {}); sBtn.remove(); };
@@ -2802,7 +2809,7 @@ addEventListener("resize", fitTablet); addEventListener("orientationchange", () 
   // aggiornamento della pagina: l'app sulla schermata Home tiene in memoria la versione vecchia.
   // Ogni volta che si riapre (e ogni 10 minuti) controllo se c'è una versione nuova e mi ricarico da solo.
   // numero di versione crescente (BUILD): mi ricarico solo se sul server ce n'è uno PIÙ ALTO, e al massimo una volta ogni 5 minuti
-  const BUILD = 2026123001;
+  const BUILD = 2026123002;
   async function checkNewVersion() {
     try {
       let last = 0; try { last = +sessionStorage.getItem("pr.reload") || 0; } catch (e) {}
